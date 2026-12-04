@@ -1699,7 +1699,7 @@ async function readPicture(file) {
 }
 
 // Pictures and files the person picked (or dropped): pictures as pictures,
-// anything else read as a text or code file.
+// a PDF as its text, anything else read as a text or code file.
 async function addPictures(files) {
   for (const file of [...files]) {
     if (file.type.startsWith('image/') && !/svg/.test(file.type)) {
@@ -1718,7 +1718,9 @@ async function addPictures(files) {
       toast(`Up to ${AttachFiles.MAX_FILES} files per message.`);
       continue;
     }
-    const r = await AttachFiles.readTextFile(file).catch(() => ({ error: `Couldn't read ${file.name || 'that file'}.` }));
+    if (AttachFiles.isPdf(file)) toast(`Reading ${file.name}…`, 15000);
+    const r = await AttachFiles.readFile(file).catch(() => ({ error: `Couldn't read ${file.name || 'that file'}.` }));
+    if (AttachFiles.isPdf(file) && !r.error) hideToast();
     if (r.error) {
       toast(r.error, 6000);
       continue;
