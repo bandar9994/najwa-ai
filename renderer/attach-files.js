@@ -12,7 +12,7 @@
 (function (root) {
   'use strict';
 
-  const MAX_FILES = 5;               // per message
+  const MAX_FILES = 20;              // per message
   const MAX_BYTES = 2 * 1024 * 1024; // a bigger file isn't read at all
   const MAX_PDF_BYTES = 40 * 1024 * 1024; // PDFs are bigger: only their text is kept
   const MAX_CHARS = 150000;          // kept per file (about 40,000 words)

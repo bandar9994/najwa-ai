@@ -1673,7 +1673,7 @@ function flushAllQueued() {
 // pictures in messages (for models that can see; on the phone, a model with
 // its vision file). They're kept in the chat as JPEG data URLs.
 
-const MAX_PICTURES = 4;     // per message
+const MAX_PICTURES = 10;    // per message
 const PICTURE_SIDE = 1024;  // longest side after scaling down, in pixels
 let pictures = [];          // picked for the next message
 let attached = [];          // text and code files picked for it (see attach-files.js)
