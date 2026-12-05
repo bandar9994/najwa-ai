@@ -131,6 +131,14 @@ std::string load_error(std::string reason) {
     std::string msg;
     if (has("unknown model architecture") || has("unknown pre-tokenizer")) {
         msg = "This version of Najwa AI can't run this kind of model yet. Try another model, or update Najwa AI.";
+    } else if (has("tensor '") && has("' not found")) {
+        // A part the file's own settings promise isn't in it: a tool that
+        // changed the model (an "abliterated" or merged version) left it out.
+        // Downloading the same file again gives the same file.
+        msg = "Part of this model is missing from the file, so it can't run. It was probably left out by a tool "
+              "that changed the model (such as an \"abliterated\" or merged version), so downloading it again "
+              "won't help. Try the original version of this model, from its makers or from bartowski, unsloth or "
+              "mradermacher on Hugging Face.";
     } else {
         // Wrong or missing settings or parts: the file was made for another app
         // (e.g. Ollama, whose files can hold the vision part too) or by a tool
