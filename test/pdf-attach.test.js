@@ -108,3 +108,51 @@ test('a long message pops up as a rounded box, not a circle', () => {
   assert.match(toast, /border-radius: 14px/);
   assert.match(toast, /max-width: min\(560px, calc\(100vw - 32px\)\)/);
 });
+
+// Pieces as pdf.js gives them: text, where it starts on the line, its width.
+const piece = (str, x, width, { y = 700, size = 10, eol = false } = {}) => ({ str, transform: [size, 0, 0, size, x, y], width, height: size, hasEOL: eol, dir: /[؀-ۿﭐ-﻿]/.test(str) ? 'rtl' : 'ltr' });
+// An Arabic word drawn letter by letter from right to left (as wkhtmltopdf does), ending at `right`.
+const arabicWord = (letters, right, opts) => {
+  let at = right;
+  return [...letters].map((ch) => { at -= 3; return piece(ch, at, 3, opts); });
+};
+
+test('Arabic in a PDF reads right to left: words, letters and mixed lines', async () => {
+  const { pageText } = await import('../src/pdf-text.mjs');
+  // wkhtmltopdf: each word's letters right to left, the words left to right,
+  // and pdf.js's space pieces placed as if the text went left to right.
+  const line = [...arabicWord('القيروان', 200), piece(' ', 205, 40), ...arabicWord('حي', 210)];
+  assert.strictEqual(pageText(line), 'حي القيروان');
+
+  // Chromium: each letter on its own, left to right, in its joined shape.
+  const shapes = ['ﻥ', 'ﺍ', 'ﻭ', 'ﺭ', 'ﻴ', 'ﻘ', 'ﻟ', 'ﺍ'];   // القيروان, left to right on the page
+  const chrome = [...shapes.map((s, i) => piece(s, 100 + i * 3, 3)), piece(' ', 124, 3), piece('ﻲ', 127, 3), piece('ﺣ', 130, 3)];
+  assert.strictEqual(pageText(chrome), 'حي القيروان');
+
+  // A form's row: English label, value, Arabic label, far apart: kept in that order.
+  const row = [piece('District', 80, 40), piece('12345', 180, 30), ...arabicWord('الحي', 300)];
+  assert.strictEqual(pageText(row), 'District   12345   الحي');
+
+  // An Arabic sentence with a number: the number stays in its place, read left to right.
+  const sentence = [...arabicWord('الرمز', 200), piece(' ', 204, 10), piece('13531', 150, 30), piece(' ', 181, 10), ...arabicWord('البريدي', 180)];
+  assert.match(pageText(sentence), /^(الرمز البريدي 13531|13531 الرمز البريدي)$/);
+
+  // English isn't changed.
+  assert.strictEqual(pageText([piece('Saleh Ibn Muhammad', 80, 90), piece(' ', 170, 5), piece('Street', 175, 30)]), 'Saleh Ibn Muhammad Street');
+});
+
+test('digits in boxes are one number; a font\'s word glyph (محمد) isn\'t reversed; lines stay lines', async () => {
+  const { pageText } = await import('../src/pdf-text.mjs');
+  const boxed = [piece('ID No.', 80, 25), ...'1234567890'.split('').map((d, i) => [piece(d, 200 + i * 15.6, 4.6), piece(' ', 205 + i * 15.6, 8)]).flat()];
+  assert.strictEqual(pageText(boxed), 'ID No.   1234567890');
+  const code = 'RRQL3138'.split('').map((c, i) => piece(c, 200 + i * 17, 6));
+  assert.strictEqual(pageText(code), 'RRQL3138');
+  // pdf.js reverses the letters a ligature glyph maps to.
+  const name = [...arabicWord('ابراهيم', 300), piece(' ', 305, 30), piece('دمحم', 268, 9)];
+  assert.strictEqual(pageText(name), 'ابراهيم محمد');
+  // Decoration (tatweel) goes; separate lines stay separate.
+  const word = arabicWord('التسجيـــل', 200, { y: 700 });
+  word[word.length - 1].hasEOL = true;
+  const two = [...word, piece('Reg. Date', 80, 40, { y: 680 })];
+  assert.strictEqual(pageText(two), 'التسجيل\nReg. Date');
+});
