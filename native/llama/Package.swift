@@ -19,8 +19,8 @@ let package = Package(
         // llama.cpp's own build for Apple devices (Metal GPU), same release as Android.
         .binaryTarget(
             name: "llama",
-            url: "https://github.com/ggml-org/llama.cpp/releases/download/b11170/llama-b11170-xcframework.zip",
-            checksum: "f28302b59b997ac6b626e78a315dd33ad19cb51058a3e98ec996d3ae9693664e"),
+            url: "https://github.com/ggml-org/llama.cpp/releases/download/b12600/llama-b12600-xcframework.zip",
+            checksum: "a4b6dd9aeb426491f5569be9e27989b9f653be7bbbb6f026f028551088b58877"),
         // The engine shared with Android (chat template, fitting the chat, KV cache reuse).
         .target(
             name: "BalimdaEngine",

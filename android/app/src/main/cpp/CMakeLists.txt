@@ -16,7 +16,7 @@ if (POLICY CMP0169)
     cmake_policy(SET CMP0169 OLD)  # allow FetchContent_Populate with EXCLUDE_FROM_ALL subdirectories
 endif ()
 
-set(LLAMA_CPP_TAG b11170 CACHE STRING "llama.cpp release to build")
+set(LLAMA_CPP_TAG b12600 CACHE STRING "llama.cpp release to build")
 option(BALIMDA_OPENCL "Build the OpenCL (Adreno GPU) backend" ON)
 
 # ---- OpenCL -----------------------------------------------------------------
