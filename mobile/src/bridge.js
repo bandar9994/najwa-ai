@@ -14,7 +14,7 @@ import { Storage } from '../../src/storage.js';
 import { PROVIDERS, hermesProvider, normalizeMessages } from '../../src/providers.js';
 import { makeNativeFetch } from '../../src/native-fetch.js';
 import { readLink } from '../../src/link-reader.js';
-import { chatWithTools, combineTools, TOOL_KINDS } from '../../src/tool-chat.js';
+import { chatWithTools, combineTools, fitToContext, TOOL_KINDS } from '../../src/tool-chat.js';
 import { connectorHub, connectorsNote, capabilitiesNote, urlOf } from '../../src/connectors.js';
 import { connectorInstaller } from '../../src/connector-installer.js';
 import { checkForUpdate } from '../../src/updates.js';
@@ -535,6 +535,8 @@ window.balimda = {
             // Say how to get what these tools can't do (programs: on a computer).
             system = capabilitiesNote(system, 'phone', { canAdd: !!req.connectors });
             tools = combineTools(sets);
+            // A local model's small context: what the tools find is fitted to it.
+            await fitToContext(tools, { providerId: req.provider, impl: provider.impl, cfg, model: request.model, messages: request.messages, system });
             if (tools.defs.length) {
               const result = await chatWithTools({
                 kind: TOOL_KINDS[req.provider], cfg, req: { ...request, system }, onDelta, signal: controller.signal, onInfo, tools

@@ -27,7 +27,7 @@ class ToolsUnsupported extends Error {}
 // A server that refuses tools says so with a 400 that mentions them.
 async function toolsError(res) {
   const err = await httpError(res);
-  return res.status === 400 && /tool|function/i.test(err.message) ? new ToolsUnsupported(err.message) : err;
+  return res.status === 400 && !err.contextFull && /tool|function/i.test(err.message) ? new ToolsUnsupported(err.message) : err;
 }
 
 const abortError = () => {
@@ -280,9 +280,103 @@ async function chatWithTools({ kind, cfg, req, onDelta, signal, onInfo = () => {
   }
 }
 
+// Once the tool results in a reply get big, the older ones are cut down to
+// their start (the newest few stay whole), so the model keeps room to work.
+// Works on each API's own message shapes. `measure` is how size is
+// counted: characters (the default, for cloud models' big budgets) or
+// estimated tokens (estimateTokens, for a local model's context).
+function compactResults(extra, budget, keep = 6, measure = (t) => t.length) {
+  const holders = [];
+  for (const m of extra) {
+    if (m.role === 'tool' && typeof m.content === 'string') holders.push({ get: () => m.content, set: (v) => { m.content = v; } });
+    else if (Array.isArray(m.content)) {
+      for (const b of m.content) {
+        if (b && b.type === 'tool_result' && typeof b.content === 'string') holders.push({ get: () => b.content, set: (v) => { b.content = v; } });
+      }
+    }
+  }
+  const results = () => holders.reduce((n, x) => n + measure(x.get()), 0);
+  let total = results();
+  // The model's own turns between tools (its calls, and on some servers its
+  // thinking) take room too; only the newest turn's thinking is kept.
+  const turns = () => measure(JSON.stringify(extra)) - results();
+  if (total + turns() <= budget) return 0;
+  const thoughts = extra.filter((m) => m && m.role === 'assistant' && m.reasoning_content);
+  for (const m of thoughts.slice(0, -1)) delete m.reasoning_content;
+  budget -= turns();
+  if (total <= budget) return 0;
+  let trimmed = 0;
+  const shorten = (x) => {
+    const text = x.get();
+    if (text.length <= 600 || text.startsWith('[Older result, shortened')) return false;
+    const short = `[Older result, shortened to save room. Run the tool again if you need it all.]\n${text.slice(0, 500)}…`;
+    x.set(short);
+    total -= measure(text) - measure(short);
+    trimmed++;
+    return total <= budget;
+  };
+  for (const x of holders.slice(0, Math.max(0, holders.length - keep))) if (shorten(x)) return trimmed;
+  // A small budget (a local model's context): the newer ones too, all but the
+  // newest, and then the newest is cut to what room is left (keeping at least
+  // its first 1,000 characters, so the model has something to go on).
+  for (const x of holders.slice(Math.max(0, holders.length - keep), -1)) if (shorten(x)) return trimmed;
+  const last = holders[holders.length - 1];
+  if (total > budget && last) {
+    const text = last.get();
+    const size = measure(text);
+    const allowed = budget - (total - size);
+    const room = Math.max(1000, Math.floor(text.length * Math.max(0, allowed) / Math.max(1, size)));
+    if (room < text.length) {
+      last.set(`${text.slice(0, room)}\n[…cut here to fit the model's context]`);
+      trimmed++;
+    }
+  }
+  return trimmed;
+}
+
+// About how many tokens a text is, without the model's tokenizer: English and
+// other Latin-script text runs about 3 to 4 characters a token, Arabic (and
+// Hebrew, Cyrillic, Greek…) denser, about 2, and Chinese, Japanese and Korean
+// about 1. Counted on the safe side.
+function estimateTokens(text) {
+  const s = String(text || '');
+  let latin = 0;
+  let dense = 0;
+  let cjk = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c < 0x370) latin++;
+    else if ((c >= 0x2e80 && c <= 0x9fff) || (c >= 0xac00 && c <= 0xd7af) || (c >= 0xf900 && c <= 0xfaff)) cjk++;
+    else dense++;
+  }
+  return Math.ceil(latin / 3 + dense / 2 + cjk);
+}
+
+// A model on a local server often has a small context (8,192 tokens is
+// common): what the tools find in a reply, and the model's own turns between
+// them, are kept to what fits after the chat itself and the tools'
+// descriptions, counted in estimated tokens (estimateTokens). Room is left for
+// the model to think and answer: 30% of the context, at least 3,000 tokens (at
+// most half). When the chat itself already fills the context there's no room
+// for tool results (the newest is cut to its start). The server says the
+// context (contextSize); 8,192 is assumed when it doesn't.
+const LOCAL_SERVERS = ['ollama', 'openaiCompatible'];
+async function fitToContext(tools, { providerId, impl, cfg, model, messages, system }) {
+  if (!tools || !tools.defs.length || !LOCAL_SERVERS.includes(providerId)) return null;
+  const ctx = (impl && impl.contextSize && await impl.contextSize(cfg, model).catch(() => null)) || 8192;
+  const used = estimateTokens(JSON.stringify(messages || [])) + estimateTokens(system) + estimateTokens(JSON.stringify(tools.defs));
+  const answer = Math.min(ctx / 2, Math.max(ctx * 0.3, 3000));
+  const room = Math.max(0, Math.floor(ctx - answer - used));
+  tools.contextBudget = room;
+  tools.contextMeasure = estimateTokens;
+  return tools.contextBudget;
+}
+
 async function toolLoop({ k, cfg, req, w, extra, inbox, working, signal, onInfo, tools }) {
   let turn;
   for (let step = 0; ; step++) {
+    // A local model's small context: what the tools found so far is fitted to it (fitToContext).
+    if (tools.contextBudget != null) compactResults(extra, tools.contextBudget, 6, tools.contextMeasure);
     try {
       turn = await k.turn(cfg, req, tools.defs, extra, w, signal);
     } catch (err) {
@@ -355,4 +449,4 @@ function combineTools(sets) {
   };
 }
 
-module.exports = { chatWithTools, combineTools, TOOL_KINDS, MAX_STEPS };
+module.exports = { chatWithTools, combineTools, compactResults, fitToContext, estimateTokens, TOOL_KINDS, MAX_STEPS };
