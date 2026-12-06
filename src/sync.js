@@ -350,6 +350,13 @@ function driveError(status, data) {
 // see this folder, and Najwa AI cannot see anything else in the user's Drive.
 // Each chat is its own file; its modifiedAt and deleted flag are kept in the
 // file's appProperties, so listing the folder is the chat index.
+//
+// Najwa AI Plus signs in with the same Google project, so it shares this
+// folder. It keeps its own files there, named "plus/…" and labelled
+// appProperties app=plus: Najwa AI never lists, reads, loads or removes
+// them (so starting over here leaves Plus's chats alone).
+const othersFile = (f) => !!f && (!!(f.appProperties && f.appProperties.app) || /^plus\//.test(f.name || ''));
+
 class DriveRemote {
   /**
    * @param token   async (force) => access token; force asks for a fresh one
@@ -425,7 +432,7 @@ class DriveRemote {
       if (q) params.set('q', q);
       if (page) params.set('pageToken', page);
       const r = await this.req('GET', `${DRIVE}/files?${params}`);
-      files.push(...r.files);
+      files.push(...r.files.filter((f) => !othersFile(f)));
       page = r.nextPageToken || '';
     } while (page);
     return files;
@@ -459,17 +466,23 @@ class DriveRemote {
   }
 
   // The most recently changed file stands in for a commit id: if it hasn't
-  // changed, nothing in the folder has.
+  // changed, nothing in the folder has. Plus's files don't count, so a sync
+  // in Plus doesn't make Najwa AI sync again.
   async head() {
-    const params = new URLSearchParams({
-      spaces: 'appDataFolder',
-      pageSize: '1',
-      orderBy: 'modifiedTime desc',
-      fields: 'files(id,modifiedTime)'
-    });
-    const r = await this.req('GET', `${DRIVE}/files?${params}`);
-    const f = r.files[0];
-    if (f) return `${f.id}@${f.modifiedTime}`;
+    let page = '';
+    do {
+      const params = new URLSearchParams({
+        spaces: 'appDataFolder',
+        pageSize: '20',
+        orderBy: 'modifiedTime desc',
+        fields: 'nextPageToken,files(id,name,appProperties,modifiedTime)'
+      });
+      if (page) params.set('pageToken', page);
+      const r = await this.req('GET', `${DRIVE}/files?${params}`);
+      const f = r.files.find((x) => !othersFile(x));
+      if (f) return `${f.id}@${f.modifiedTime}`;
+      page = r.nextPageToken || '';
+    } while (page);
     // Drive's file list can lag a few seconds behind new files, so an empty
     // list doesn't mean the data is gone. Ask for the setup file directly.
     return (await this._metaExists()) ? 'listing' : null;

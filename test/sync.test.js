@@ -10,7 +10,7 @@ const os = require('os');
 const path = require('path');
 const { Storage } = require('../src/storage');
 const { nodeFsBackend } = require('../src/backends/node-fs');
-const { Sync, mergeChats, mergeMemory, parseRepo } = require('../src/sync');
+const { Sync, DriveRemote, mergeChats, mergeMemory, parseRepo } = require('../src/sync');
 
 const TOKEN = 'github_pat_test';
 const PASS = 'correct horse battery';
@@ -729,4 +729,45 @@ test('a device says what it pushed, and soon() keeps the wait it already has', a
   pc.sync.stop && pc.sync.stop();
   clearTimeout(pc.sync.timer);
   pc.sync.timer = null;
+});
+
+test('gdrive: Najwa AI Plus\'s files in the shared folder are left alone', async () => {
+  const backend = BACKENDS.gdrive();
+  const drive = backend.server;
+  // Plus keeps its own space in the same hidden folder: "plus/…" files,
+  // labelled app=plus (and older ones only named plus/…).
+  const old = '2025-12-31T00:00:00.000Z';
+  const plusFile = (id, name, content, appProperties) => drive.files.set(id, { id, name, content, appProperties, createdTime: old, modifiedTime: old });
+  plusFile('plus1', 'plus/balimda-sync.json', '{"from":"Plus"}', { app: 'plus' });
+  plusFile('plus2', 'plus/chats/plus-chat.enc', 'sealed by Plus', { app: 'plus', m: '1', r: 'x', d: '0' });
+  plusFile('plus3', 'plus/shared.enc', 'Plus shared', {});
+
+  const pc = await device(backend, 'pc');
+  const chat = await pc.storage.createChat({ title: 'Mine' });
+  await addMessage(pc.storage, chat.id, 'hello');
+  await pc.connect();
+  assert.strictEqual(pc.sync.status().error, null);
+  assert.ok(backend.has(`chats/${chat.id}.enc`));
+  // Never loaded as a chat here.
+  assert.deepStrictEqual((await pc.storage.listChats()).map((c) => c.id), [chat.id]);
+  assert.strictEqual(drive.files.get('plus2').content, 'sealed by Plus');
+
+  // A sync in Plus isn't a change for Najwa AI.
+  const remote = new DriveRemote({ token: async () => 'token', fetch: drive.fetch });
+  const before = await remote.head();
+  const plusChat = drive.files.get('plus2');
+  plusChat.content = 'newer, from Plus';
+  plusChat.modifiedTime = '2030-01-01T00:00:00.000Z';
+  assert.strictEqual(await remote.head(), before);
+  assert.ok(!(await remote.list()).some((f) => /^plus\//.test(f.name)));
+
+  // Starting over removes Najwa AI's files only.
+  const phone = await device(backend, 'phone');
+  await assert.rejects(phone.connect('another passphrase'), /Wrong sync passphrase/);
+  const status = await phone.connect('another passphrase', { startOver: true });
+  assert.strictEqual(status.error, null);
+  assert.ok(!backend.has(`chats/${chat.id}.enc`));
+  for (const id of ['plus1', 'plus2', 'plus3']) assert.ok(drive.files.has(id), `${id} survives starting over`);
+  assert.strictEqual(drive.files.get('plus2').content, 'newer, from Plus');
+  assert.deepStrictEqual((await phone.storage.listChats()).map((c) => c.id), []);
 });
