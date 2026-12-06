@@ -132,6 +132,14 @@ const supportsThinking = async (cfg, model) => ((await capabilitiesOf(cfg, model
 const ns = (v) => (Number(v) || 0) / 1e6;
 
 const ollama = {
+  // The loaded model's context (tokens), or null when it isn't loaded.
+  async contextSize(cfg, model) {
+    const res = await fetch(`${trimSlash(cfg.baseUrl)}/api/ps`);
+    if (!res.ok) return null;
+    const m = ((await res.json()).models || []).find((x) => x.name === model || x.model === model);
+    return m && m.context_length > 0 ? Number(m.context_length) : null;
+  },
+
   async listModels(cfg) {
     const res = await fetch(`${trimSlash(cfg.baseUrl)}/api/tags`);
     if (!res.ok) throw await httpError(res);
@@ -222,15 +230,39 @@ const ollama = {
 
 // ---- OpenAI and OpenAI-compatible servers (LM Studio, llama.cpp, vLLM…) ----
 
-function openaiLike({ sendSampling }) {
+// "Let thinking models think first" turned off (or a background job): ask
+// the server's chat template not to think. llama.cpp, vLLM and SGLang pass
+// chat_template_kwargs to the template (Qwen 3, DeepSeek-R1 distills…);
+// servers that don't know it ignore it.
+const thinkOff = (cfg, req) => ((cfg.think === false || req.think === false) ? { chat_template_kwargs: { enable_thinking: false } } : {});
+
+// doFetch: another way to reach the server (tests pass their own).
+function openaiLike({ sendSampling, doFetch = (...args) => fetch(...args) }) {
   const headers = (cfg) => {
     const h = { 'Content-Type': 'application/json' };
     if (cfg.apiKey) h.Authorization = `Bearer ${cfg.apiKey}`;
     return h;
   };
   return {
+    // How many tokens the loaded model can hold (its context), or null.
+    // llama.cpp's server says at /props; LM Studio at /api/v0/models.
+    async contextSize(cfg, model) {
+      if (!sendSampling) return null;
+      const root = trimSlash(cfg.baseUrl).replace(/\/v1$/, '');
+      const get = async (url) => {
+        const res = await doFetch(url, { headers: headers(cfg) });
+        return res.ok ? res.json() : null;
+      };
+      const props = await get(`${root}/props`).catch(() => null);
+      const n = props && ((props.default_generation_settings || {}).n_ctx || props.n_ctx);
+      if (n > 0) return Number(n);
+      const lm = await get(`${root}/api/v0/models`).catch(() => null);
+      const m = lm && (lm.data || []).find((x) => x.id === model);
+      return m && (m.loaded_context_length || m.max_context_length) ? Number(m.loaded_context_length || m.max_context_length) : null;
+    },
+
     async listModels(cfg) {
-      const res = await fetch(`${trimSlash(cfg.baseUrl)}/models`, { headers: headers(cfg) });
+      const res = await doFetch(`${trimSlash(cfg.baseUrl)}/models`, { headers: headers(cfg) });
       if (!res.ok) throw await httpError(res);
       const data = await res.json();
       return (data.data || []).map((m) => m.id).sort();
@@ -245,10 +277,11 @@ function openaiLike({ sendSampling }) {
       if (sendSampling) {
         if (req.temperature != null) body.temperature = req.temperature;
         if (req.maxTokens > 0) body.max_tokens = req.maxTokens;
+        Object.assign(body, thinkOff(cfg, req));
       } else if (req.maxTokens > 0) {
         body.max_completion_tokens = req.maxTokens;
       }
-      const res = await fetch(`${trimSlash(cfg.baseUrl)}/chat/completions`, {
+      const res = await doFetch(`${trimSlash(cfg.baseUrl)}/chat/completions`, {
         method: 'POST',
         headers: headers(cfg),
         body: JSON.stringify(body),
@@ -913,7 +946,7 @@ function normalizeMessages(messages) {
 }
 
 module.exports = {
-  PROVIDERS, hermesProvider, normalizeMessages, ANTHROPIC_DEFAULT_MODELS, readLines, readSse,
+  PROVIDERS, hermesProvider, openaiLike, normalizeMessages, ANTHROPIC_DEFAULT_MODELS, readLines, readSse,
   // For tool use (src/tool-chat.js).
-  trimSlash, httpError, withSystem, textOnly, picturesOf, ollamaMessages, openaiMessages, anthropicMessages, capabilitiesOf, replyWriter
+  trimSlash, httpError, withSystem, thinkOff, textOnly, picturesOf, ollamaMessages, openaiMessages, anthropicMessages, capabilitiesOf, replyWriter
 };
