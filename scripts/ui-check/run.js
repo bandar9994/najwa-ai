@@ -4,8 +4,8 @@
 
 // The interface in a real browser (Chromium, with Playwright): windows are
 // native modal dialogs, the ⋯ menu is a popover menu, settings tabs are tabs,
-// toasts show over windows, the message box grows with its text, and on a
-// phone a window is a sheet from the bottom. Follows Modern Web Guidance.
+// toasts show over windows, the message box grows with its text, on a phone
+// a window is a sheet from the bottom and the header floats over the chat. Follows Modern Web Guidance.
 //
 //   npm run build:web && node scripts/ui-check/run.js
 //
@@ -170,6 +170,25 @@ const srv = http.createServer((req, res) => {
   const s = await page.evaluate(() => { const d = document.querySelector('dialog.modal'); const r = d.getBoundingClientRect(); return { bottom: Math.round(r.bottom), width: Math.round(r.width), top: Math.round(r.top) }; });
   out(`phone: a sheet along the bottom, full width (${JSON.stringify(s)})`, s.bottom === 844 && s.width === 390 && s.top > 0);
   await page.screenshot({ path: path.join(SHOTS, 'settings-phone.png') });
+
+  // --- phone: the header floats over the chat
+  await page.keyboard.press('Escape'); await page.waitForTimeout(200);
+  for (const dir of ['ltr', 'rtl']) {
+    await page.evaluate((d) => { document.documentElement.dir = d; }, dir);
+    await page.waitForTimeout(100);
+    const hd = await page.evaluate(() => {
+      const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
+      const menu = r('#toggleSidebarBtn'); const more = r('#chatMenuBtn'); const title = r('#chatTitle'); const model = r('#modelSelect');
+      const round = getComputedStyle(document.querySelector('#toggleSidebarBtn')).borderRadius === '50%';
+      return { menu, more, title, model, round, wide: document.documentElement.scrollWidth > innerWidth, msgTop: parseFloat(getComputedStyle(document.querySelector('#messages')).paddingTop) };
+    });
+    const menuStart = dir === 'ltr' ? hd.menu.r < hd.title.l : hd.menu.l > hd.title.r;
+    out(`phone (${dir}): round menu and options buttons either side of the title, the model under the title, nothing wider than the screen (${JSON.stringify({ menu: hd.menu, title: hd.title, model: hd.model })})`,
+      hd.round && hd.menu.w === 46 && hd.more.w === 46 && menuStart && hd.model.t >= hd.title.b - 2 && Math.abs((hd.title.l + hd.title.r) / 2 - 195) < 3 && !hd.wide);
+    out(`phone (${dir}): the chat starts below the header (${hd.msgTop}px ≥ ${hd.model.b}px)`, hd.msgTop >= hd.model.b);
+    await page.screenshot({ path: path.join(SHOTS, `header-phone-${dir}.png`) });
+  }
+  await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
   if (errs.length) { failed++; console.log('page errors:', errs); }
   console.log(failed ? `${failed} failed` : `All passed. Screenshots in ${SHOTS}`);
   await browser.close(); srv.close();
