@@ -38,7 +38,10 @@ test('on phones the header floats over the chat: round buttons and a pill with t
   assert.match(pill, /border-radius:\s*999px/);
   assert.match(pill, /backdrop-filter/);
   assert.match(block('#chatTitle {', phones), /grid-row:\s*1[;\s]/);
-  assert.match(block('#modelSelect {', phones), /grid-row:\s*2/);
+  // The model under it is a button opening the app's own list, not the system's <select> box.
+  assert.match(block('#modelSelect {', phones), /display:\s*none/);
+  assert.match(block('.model-btn {', phones), /grid-row:\s*2/);
+  assert.match(app, /el\.modelBtn\.addEventListener\('click', \(\) => openSelectSheet\(el\.modelSelect/);
   assert.match(block('#toggleSidebarBtn, #chatMenuBtn {', phones), /width:\s*46px/);
   // The chat starts below it.
   assert.match(block('#messages {', phones), /padding:\s*84px/);

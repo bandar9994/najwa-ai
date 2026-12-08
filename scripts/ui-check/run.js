@@ -185,7 +185,7 @@ const srv = http.createServer((req, res) => {
     await page.waitForTimeout(100);
     const hd = await page.evaluate(() => {
       const r = (q) => { const b = document.querySelector(q).getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), w: Math.round(b.width), h: Math.round(b.height) }; };
-      const menu = r('#toggleSidebarBtn'); const more = r('#chatMenuBtn'); const title = r('#chatTitle'); const model = r('#modelSelect');
+      const menu = r('#toggleSidebarBtn'); const more = r('#chatMenuBtn'); const title = r('#chatTitle'); const model = r('#modelBtn');
       const round = getComputedStyle(document.querySelector('#toggleSidebarBtn')).borderRadius === '50%';
       return { menu, more, title, model, round, wide: document.documentElement.scrollWidth > innerWidth, msgTop: parseFloat(getComputedStyle(document.querySelector('#messages')).paddingTop) };
     });
@@ -196,6 +196,21 @@ const srv = http.createServer((req, res) => {
     await page.screenshot({ path: path.join(SHOTS, `header-phone-${dir}.png`) });
   }
   await page.evaluate(() => { document.documentElement.dir = 'ltr'; });
+
+  // --- phone: the model is picked from the app's own sheet, not the system's box
+  await page.evaluate(() => { S.settings.providers.ollama = { ...(S.settings.providers.ollama || {}), enabled: true }; delete S.modelErrors.ollama; S.models = { ollama: ['qwen3:8b', 'llama3.2'] }; renderSelectors(); });
+  await page.click('#modelBtn'); await page.waitForTimeout(300);
+  const sheet = await page.evaluate(() => {
+    const d = document.querySelector('dialog.modal'); if (!d) return null;
+    const r = d.getBoundingClientRect();
+    return { modal: d.matches(':modal'), bottom: Math.round(r.bottom), rows: [...d.querySelectorAll('.pick-row')].map((b) => b.textContent.trim()), groups: [...d.querySelectorAll('.pick-group-label')].map((g) => g.textContent) };
+  });
+  out(`phone: the model button opens a sheet with the models, grouped, and "Enter a model name" (${JSON.stringify(sheet)})`, !!sheet && sheet.modal && sheet.bottom === 844 && sheet.rows.includes('llama3.2') && sheet.rows.some((t) => /Enter a model name/.test(t)) && sheet.groups.length === 1);
+  await page.screenshot({ path: path.join(SHOTS, 'model-sheet-phone.png') });
+  await page.evaluate(() => [...document.querySelectorAll('dialog.modal .pick-row')].find((b) => b.textContent.trim() === 'llama3.2').click());
+  await page.waitForTimeout(300);
+  const chosen = await page.evaluate(() => ({ value: el.modelSelect.value, button: document.querySelector('#modelBtn .model-btn-name').textContent, open: !!document.querySelector('dialog.modal') }));
+  out(`phone: choosing one closes the sheet and uses it (${JSON.stringify(chosen)})`, chosen.value === 'ollama::llama3.2' && chosen.button === 'llama3.2' && !chosen.open);
   if (errs.length) { failed++; console.log('page errors:', errs); }
   console.log(failed ? `${failed} failed` : `All passed. Screenshots in ${SHOTS}`);
   await browser.close(); srv.close();
