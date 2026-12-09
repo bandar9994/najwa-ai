@@ -212,7 +212,7 @@ input, progress { accent-color: var(--accent-solid); }
 
 .sidebar-head { padding: 16px 12px 10px; display: grid; gap: 10px; }
 /* The app's name on a soft card: the logo with a shadow, "Najwa" in bold and
-   "AI" in a navy pill (the logo's navy) with the logo's rose sparkle. */
+   "AI" in a navy pill (the logo's navy). */
 .brand {
   display: flex;
   align-items: center;
@@ -228,25 +228,15 @@ input, progress { accent-color: var(--accent-solid); }
 /* The name is English, so it reads left to right in Arabic too. */
 #brandName { display: flex; direction: ltr; align-items: center; gap: 7px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; white-space: nowrap; color: var(--text); }
 .brand-ai {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
   font-size: 11px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.05em;
-  padding: 5px 9px 5px 8px;
+  padding: 5px 9px;
   border-radius: 999px;
   color: #ffffff;
   background: linear-gradient(135deg, #3a5591 0%, #24365f 55%, #1c2b4d 100%);
   box-shadow: 0 4px 10px -4px rgba(28, 43, 77, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.2);
-}
-.brand-ai::before {
-  content: "";
-  width: 8px;
-  height: 8px;
-  background: #f0a69c;
-  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
 }
 /* New chat: a quiet card button, not a loud bar. */
 #newChatBtn {
