@@ -23,7 +23,7 @@ const API = 'https://api.github.com';
 
 // Where a file belongs: what it changes for people.
 export function area(file) {
-  if (/^(\.github|\.claude|test|scripts|docs|site|brag-output|www)\//.test(file)) return 'internal';
+  if (/^(\.github|\.claude|test|scripts|docs|site|fastlane|brag-output|www)\//.test(file)) return 'internal';
   if (/^(README\.md|package-lock\.json|\.gitignore|CLAUDE\.md)$/.test(file)) return 'internal';
   if (/^android\//.test(file)) return 'android';
   if (/^ios\//.test(file)) return 'ios';
