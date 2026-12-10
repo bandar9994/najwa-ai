@@ -5,9 +5,10 @@
 // Draws the Najwa AI icon and writes the desktop icon, the website logos, and
 // the Android and iOS launcher icons and splash screens.
 //
-// The mark: a white N, you, over a rose chat bubble, Najwa answering, with a
-// sparkle for AI, on deep navy. build/icon.svg is the same artwork as a
-// vector, for print and the web.
+// The mark: a rose chat bubble, Najwa answering, with the N of Najwa cut out
+// of it so the deep navy shows through. The navy runs from a lighter top left
+// to a deeper bottom right, with a soft light in the top corner and a fine
+// edge. build/icon.svg is the same artwork as a vector, for print and the web.
 //
 //   node scripts/make-icons.js      (needs the dev dependency @resvg/resvg-js)
 
@@ -17,21 +18,25 @@ const zlib = require('zlib');
 const { Resvg } = require('@resvg/resvg-js');
 
 const root = path.resolve(__dirname, '..');
-const NAVY_TOP = '#2d4372';
-const NAVY_BOTTOM = '#1c2b4d';
-const NAVY_FLAT = '#25395f';   // Android's adaptive icon background (one colour)
+const NAVY = ['#34507f', '#22355c', '#172540'];   // top left, middle, bottom right
+const NAVY_FLAT = '#22355c';   // Android's adaptive icon background (one colour)
+const ROSE = ['#f7b7a8', '#e07f86'];
 
-// The mark in a 512×512 design space.
-const mark = ({ n = '#ffffff', bubble = '#e3968d', spark = '#ffffff' } = {}) => `
-  <g transform="translate(-6 -10)">
-    <path fill="${bubble}" d="M226 130H346A62 62 0 0 1 408 192V290A62 62 0 0 1 346 352H344L374 402L302 352H226A62 62 0 0 1 164 290V192A62 62 0 0 1 226 130Z"/>
-    <path fill="none" stroke="${n}" stroke-width="42" stroke-linecap="round" stroke-linejoin="round" d="M150 362V160L318 362V160"/>
-    <path fill="${spark}" d="M366 150q5 22 27 27q-22 5-27 27q-5-22-27-27q22-5 27-27z"/>
-  </g>`;
+// The mark in a 512×512 design space: the bubble, with the N cut out of it.
+const N_PATH = 'M192 312V172L320 312V172';
+const BUBBLE = 'M176 104H336A84 84 0 0 1 420 188V296A84 84 0 0 1 336 380H300L226 432V380H176A84 84 0 0 1 92 296V188A84 84 0 0 1 176 104Z';
+const mark = () => `
+  <defs>
+    <linearGradient id="rose" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${ROSE[0]}"/><stop offset="1" stop-color="${ROSE[1]}"/></linearGradient>
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/>
+      <path fill="none" stroke="#000" stroke-width="44" stroke-linecap="round" stroke-linejoin="round" d="${N_PATH}"/></mask>
+  </defs>
+  <path mask="url(#cut)" fill="url(#rose)" d="${BUBBLE}"/>`;
 const MARK_DARK = mark();
 
-const gradient = `<linearGradient id="navy" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0" stop-color="${NAVY_TOP}"/><stop offset="1" stop-color="${NAVY_BOTTOM}"/></linearGradient>`;
+const gradient = `<linearGradient id="navy" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0" stop-color="${NAVY[0]}"/><stop offset="0.55" stop-color="${NAVY[1]}"/><stop offset="1" stop-color="${NAVY[2]}"/></linearGradient>
+  <radialGradient id="shine" cx="0.25" cy="0.15" r="0.75"><stop offset="0" stop-color="#ffffff" stop-opacity="0.14"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>`;
 
 /**
  * Render an image.
@@ -45,12 +50,17 @@ function render(w, h, o) {
   const k = o.iconSize / 512;
   const x = (w - o.iconSize) / 2;
   const y = (h - o.iconSize) / 2;
-  const bg = {
-    fill: `<rect width="${w}" height="${h}" fill="url(#navy)"/>`,
-    rounded: `<rect x="${x + 16 * k}" y="${y + 16 * k}" width="${480 * k}" height="${480 * k}" rx="${110 * k}" fill="url(#navy)"/>`,
-    circle: `<circle cx="${w / 2}" cy="${h / 2}" r="${250 * k}" fill="url(#navy)"/>`,
-    none: ''
+  // Each shape twice: the navy, then the soft light over it.
+  const shape = {
+    fill: (f) => `<rect width="${w}" height="${h}" fill="${f}"/>`,
+    rounded: (f) => `<rect x="${x + 16 * k}" y="${y + 16 * k}" width="${480 * k}" height="${480 * k}" rx="${110 * k}" fill="${f}"/>`,
+    circle: (f) => `<circle cx="${w / 2}" cy="${h / 2}" r="${250 * k}" fill="${f}"/>`,
+    none: () => ''
   }[o.background];
+  const edge = o.background === 'rounded'
+    ? `<rect x="${x + 17 * k}" y="${y + 17 * k}" width="${478 * k}" height="${478 * k}" rx="${109 * k}" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="${2 * k}"/>`
+    : '';
+  const bg = shape('url(#navy)') + shape('url(#shine)') + edge;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <defs>${gradient}</defs>${bg}
   <svg x="${x}" y="${y}" width="${o.iconSize}" height="${o.iconSize}" viewBox="0 0 512 512">${MARK_DARK}</svg></svg>`;
@@ -128,7 +138,9 @@ function write(file, data) {
 write(path.join(root, 'build/icon.png'), render(512, 512, { iconSize: 512, background: 'rounded' }));
 write(path.join(root, 'build/icon.svg'), `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
   <defs>${gradient}</defs>
-  <rect x="16" y="16" width="480" height="480" rx="110" fill="url(#navy)"/>${MARK_DARK}
+  <rect x="16" y="16" width="480" height="480" rx="110" fill="url(#navy)"/>
+  <rect x="16" y="16" width="480" height="480" rx="110" fill="url(#shine)"/>
+  <rect x="17" y="17" width="478" height="478" rx="109" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="2"/>${MARK_DARK}
 </svg>
 `);
 
