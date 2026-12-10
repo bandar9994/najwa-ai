@@ -17,18 +17,19 @@ Your chats, memory and assistants stay in sync, encrypted end to end.
 [![Windows](https://img.shields.io/badge/Windows-0078D4?logo=windows&logoColor=white)](#download)
 [![macOS](https://img.shields.io/badge/macOS-000000?logo=apple&logoColor=white)](#download)
 [![Linux](https://img.shields.io/badge/Linux-FCC624?logo=linux&logoColor=black)](#download)
-[![Works offline](https://img.shields.io/badge/works-offline-5b5bd6)](#run-ai-anywhere)
-[![Your phone uses your PC's models](https://img.shields.io/badge/phone-uses%20your%20PC%27s%20models-5b5bd6)](#your-computers-brain-in-your-pocket)
-[![Browses the web](https://img.shields.io/badge/AI-browses%20the%20web-5b5bd6)](#the-web-when-your-ai-needs-it)
-[![Connectors (MCP)](https://img.shields.io/badge/connectors-GitHub%20%26%20MCP-5b5bd6)](#connectors-let-your-ai-work-with-github-and-more)
-[![Free for personal use](https://img.shields.io/badge/free-for%20personal%20use-5b5bd6)](#license)
+[![Works offline](https://img.shields.io/badge/works-offline-22355c)](#run-ai-anywhere)
+[![Your phone uses your PC's models](https://img.shields.io/badge/phone-uses%20your%20PC%27s%20models-22355c)](#your-computers-brain-in-your-pocket)
+[![Browses the web](https://img.shields.io/badge/AI-browses%20the%20web-22355c)](#the-web-when-your-ai-needs-it)
+[![Connectors (MCP)](https://img.shields.io/badge/connectors-GitHub%20%26%20MCP-22355c)](#connectors-let-your-ai-work-with-github-and-more)
+[![Files and PDFs](https://img.shields.io/badge/reads-files%20%26%20PDFs-22355c)](#files-pictures-and-voice)
+[![Free for personal use](https://img.shields.io/badge/free-for%20personal%20use-22355c)](#license)
 <br>
-[![Works with Hermes Agent](https://img.shields.io/badge/works%20with-Hermes%20Agent-5b5bd6)](#your-hermes-agent-in-a-real-app)
-[![Works with Ollama](https://img.shields.io/badge/works%20with-Ollama-5b5bd6)](#run-ai-anywhere)
-[![Works with LM Studio](https://img.shields.io/badge/works%20with-LM%20Studio-5b5bd6)](#run-ai-anywhere)
-[![Works with the OpenAI API (ChatGPT models)](https://img.shields.io/badge/works%20with-OpenAI%20API%20%28ChatGPT%20models%29-5b5bd6)](#run-ai-anywhere)
+[![Works with Hermes Agent](https://img.shields.io/badge/works%20with-Hermes%20Agent-22355c)](#your-hermes-agent-in-a-real-app)
+[![Works with Ollama](https://img.shields.io/badge/works%20with-Ollama-22355c)](#run-ai-anywhere)
+[![Works with LM Studio](https://img.shields.io/badge/works%20with-LM%20Studio-22355c)](#run-ai-anywhere)
+[![Works with the OpenAI API (ChatGPT models)](https://img.shields.io/badge/works%20with-OpenAI%20API%20%28ChatGPT%20models%29-22355c)](#run-ai-anywhere)
 <br>
-[![Business license available](https://img.shields.io/badge/business%20license-available-2b2a6e)](#for-businesses)
+[![Business license available](https://img.shields.io/badge/business%20license-available-e07f86)](#for-businesses)
 [![Support on Ko-fi](https://img.shields.io/badge/support-Ko--fi-ff5e5b?logo=kofi&logoColor=white)](https://ko-fi.com/bandaraltariqi)
 
 **[Download](#download)** · **[Features](#features)** · **[User guide](docs/GUIDE.md)** · **[For businesses](#for-businesses)** · **[Support Najwa AI](#support-najwa-ai)** · **[Website](https://bandar9994.github.io/)** · **[Privacy](PRIVACY.md)**
@@ -66,8 +67,8 @@ Najwa AI keeps **the same conversation** on your phone and your computers, even 
 Your phone can use **every model on your computer**: the big 27B model in Ollama or LM Studio, and even Claude or OpenAI on your computer's API keys. Turn on one switch on the computer, then pick a model under **On your computer** on the phone. That's it.
 
 <div align="center">
-<img src="docs/images/phones.png" alt="Najwa AI on Android, chatting with qwen3.5:27b running on the computer" width="100%">
-<br><sub>A phone chatting with the computer's Qwen 3.5 27B, at 30 tokens a second · every chat, synced · code with syntax and copy</sub>
+<img src="docs/images/phones.png" alt="Najwa AI on a phone: a chat with qwen3.5:27b running on the computer, the chats list, and code in dark mode" width="100%">
+<br><sub>A phone chatting with the computer's Qwen 3.5 27B, at 30 tokens a second · every chat, synced · code in dark mode</sub>
 </div>
 
 - **Nothing to set up on the phone.** It finds your computer through sync: no IP addresses, ports or server settings to type.
@@ -148,8 +149,8 @@ The same chat continues on your phone and your computer, even with a different m
 
 ### Run AI anywhere
 
-- **Offline on your phone.** Download a model once (Qwen, Llama, Gemma and more), then chat with no internet at all. Najwa AI runs models with native [llama.cpp](https://github.com/ggml-org/llama.cpp) and uses the **Adreno GPU** on Snapdragon phones for faster replies. Any `.gguf` model link works too.
-- **On your computer.** Use [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), llama.cpp, Jan, vLLM or any OpenAI-compatible server. Big models like Qwen 27B run at full speed on your own hardware.
+- **Offline on your phone.** Download a model once (Qwen, Llama, Gemma and more), then chat with no internet at all. Najwa AI runs models with native [llama.cpp](https://github.com/ggml-org/llama.cpp) and uses the **Adreno GPU** on Snapdragon phones for faster replies. Any `.gguf` model link works too, or a `.gguf` file that's already on your phone.
+- **On your computer.** Use [Ollama](https://ollama.com), [LM Studio](https://lmstudio.ai), llama.cpp, Jan, vLLM or any OpenAI-compatible server. Big models like Qwen 27B run at full speed on your own hardware. Najwa AI reads how much each model can hold and fits web pages, search results and files to it, in Arabic too, so even a model with a small context can browse and still has room to think and answer.
 - **Your Hermes Agent, in a real app.** Connect [Hermes Agent](https://github.com/NousResearch/hermes-agent) and chat with it from your phone and computers instead of WhatsApp or Telegram. You see each tool it runs as it works, and when it wants to do something risky, Najwa AI shows **Allow once**, **Allow for this chat**, **Always allow** or **Deny**. Hermes keeps its own memory, so Najwa AI's isn't sent unless you turn that on.
 - **In the cloud, when you want it.** Anthropic Claude and OpenAI, with your own API key. Keys are stored on your device, encrypted with your system keychain on desktop.
 - **Your phone, your computer's brain.** Turn on one switch on your computer, and your phone can chat with every model the computer has, including cloud models on the computer's API keys. The phone finds the computer through sync, with nothing to type, over an encrypted connection only your devices can use. It works on your home Wi-Fi, or anywhere with [Tailscale](https://tailscale.com). [More about it](#your-computers-brain-in-your-pocket).
@@ -159,7 +160,14 @@ The same chat continues on your phone and your computer, even with a different m
 
 - **A browser.** Models that can use tools search the web, open pages, click, type and take screenshots, on your phone and computer, in a private browser inside Najwa AI. [More](#the-web-when-your-ai-needs-it)
 - **Read links.** Paste a link and any model gets the page's text.
-- **Connectors.** GitHub and any MCP service: your AI reads your project, checks builds and opens pull requests, asking before each change or, if you allow it, doing the whole job by itself. [More](#connectors-let-your-ai-work-with-github-and-more)
+- **Connectors.** GitHub and any MCP service: your AI reads your project, checks builds and opens pull requests, asking before each change or, if you allow it, doing the whole job by itself. It can even suggest a connector it needs and add it, once you tap **Add**. [More](#connectors-let-your-ai-work-with-github-and-more)
+
+### Files, pictures and voice
+
+- **Files and PDFs.** Attach up to 20 files and 10 pictures to a message: PDFs (Arabic ones too, read in the right order) and text or code files. They're read on your device, and the model gets their text with your message, so later questions can refer to them.
+- **Pictures.** Add a photo or screenshot and ask about it: with Claude, OpenAI, a vision model in Ollama or LM Studio, or on your phone with a vision model, fully offline.
+- **Talk instead of typing.** Tap the microphone and speak, in Arabic or English. On a computer, Whisper turns your voice into text on the computer itself, so nothing is sent anywhere.
+- **Replies read aloud.** Any reply can be read to you, in the language it's written in.
 
 ### Memory that grows with you
 
@@ -171,6 +179,7 @@ The same chat continues on your phone and your computer, even with a different m
 ### Never lose a thought
 
 - **Every chat is saved as it happens**, even a reply that's still being written. Close the app mid-sentence and you're back where you left off, including your half-typed message.
+- **Keep typing while it answers.** Messages you send while a reply is being written wait their turn, or steer the reply in a new direction.
 - **Search across all your chats**, pin favourites, rename and export any chat to Markdown.
 - **Back up everything** to a single file and restore it on any device.
 
@@ -180,27 +189,28 @@ The same chat continues on your phone and your computer, even with a different m
 - **Sign in with Google** and your chats, assistants and memory follow you between your phone and computers. Najwa AI uses a hidden app folder in your Drive and can't see your other files. Developers can use a private GitHub repository instead.
 - **End-to-end encrypted.** Everything is encrypted on your device with AES-256-GCM, using a key made from your own passphrase, before it's uploaded. Google or GitHub only ever see scrambled data.
 - **Nothing gets lost.** If the same chat or your memory changed on two devices before they synced, the changes are merged. Delete a chat once and it's gone everywhere.
+- **See a reply being written anywhere.** A reply running on your computer shows on your phone as it's written, and you can stop it from either.
 
 ### A great chat experience
 
 - **Replies that are easy to read.** Text appears a sentence at a time (or word by word, or all at once, as you like), and the page stays still while you read instead of chasing the newest word. Stop, Regenerate, and Edit & resend are always there.
-- **Pictures.** Add a photo or screenshot to a message and ask about it: with Claude, a vision model in Ollama or LM Studio, or on your phone with a vision model and its vision file (mmproj), fully offline.
 - **Thinking models, tidied up.** Models that reason first (Qwen 3, DeepSeek-R1, Claude and others, on your phone, in Ollama or LM Studio, or in the cloud) show a collapsed "Thought process" you can open when you're curious.
 - **Assistants** with their own instructions and their own model. Assistant, Code Buddy and Writing Coach come built in; create as many as you like.
 - **Beautiful Markdown and code**, with one-tap copy for code blocks.
-- **Arabic and English.** Right-to-left text lays out naturally, and automatic memory and the look-back through earlier chats understand Arabic.
+- **The whole app in Arabic or English.** Pick the app's language in Settings. Arabic lays out right to left, Arabic replies read right to left, and automatic memory and the look-back through earlier chats understand Arabic.
 - **See the speed.** Replies from local models show tokens per second, and on the phone whether they ran on the GPU or the CPU.
-- **Light and dark themes**, and keyboard shortcuts on desktop.
+- **A calm, clean look.** Off-white or dark, round buttons, a floating header on phones and a model list of the app's own. Keyboard shortcuts on desktop.
+- **Always up to date.** Najwa AI checks for new versions and asks you first. Update downloads it, checks it and installs it, and your chats and settings stay. (Google Play updates the Play version itself.)
 
 <br>
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/arabic.png" alt="An Arabic chat, laid out right to left"></td>
+<td width="50%"><img src="docs/images/arabic.png" alt="Najwa AI in Arabic: an Arabic chat, laid out right to left"></td>
 <td width="50%"><img src="docs/images/memory.png" alt="Memory settings"></td>
 </tr>
 <tr>
-<td align="center"><sub>Arabic, right to left, in light mode</sub></td>
+<td align="center"><sub>The whole app in Arabic, right to left</sub></td>
 <td align="center"><sub>Memory you can see and edit</sub></td>
 </tr>
 </table>
