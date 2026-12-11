@@ -73,4 +73,6 @@ test('the app name shows "AI" in a pill of its own, read left to right', () => {
   assert.match(app, /h\('span', \{ class: 'brand-ai', text: 'AI' \}\)/);
   assert.match(block('#brandName {'), /direction:\s*ltr/);
   assert.match(block('.brand-ai {'), /border-radius:\s*999px/);
+  // The name's card is only as wide as the logo and the name.
+  assert.match(block('.brand {'), /width:\s*max-content/);
 });

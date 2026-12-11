@@ -212,8 +212,11 @@ input, progress { accent-color: var(--accent-solid); }
 
 .sidebar-head { padding: 16px 12px 10px; display: grid; gap: 10px; }
 /* The app's name on a soft card: the logo with a shadow, "Najwa" in bold and
-   "AI" in a navy pill (the logo's navy). */
+   "AI" in a navy pill (the logo's navy). The card is only as wide as them. */
 .brand {
+  justify-self: start;
+  width: max-content;
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 11px;
