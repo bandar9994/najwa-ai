@@ -1,0 +1,69 @@
+<!doctype html>
+<!-- Najwa AI — © 2026 Bandar Altariqi. All rights reserved.
+   Licensed under the Najwa AI License (see LICENSE): non-commercial use only;
+   keep the Najwa AI name and the "Najwa AI by Bandar Altariqi" credit; no rebranding. -->
+<!-- The demo video's stage (record.js): the real app in a computer window and
+   a phone, with a headline per feature, on the brand's background. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<style>
+  @font-face { font-family: "Inter"; src: url("/fonts/Inter-Latin.woff2") format("woff2"); font-weight: 100 900; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; }
+  body { font-family: "Inter Display", "Inter", system-ui, sans-serif; color: #fff;
+    background: radial-gradient(120% 90% at 100% 0%, rgba(240,166,156,.5) 0%, rgba(240,166,156,0) 55%),
+                linear-gradient(135deg, #131f37 0%, #1c2b4d 40%, #2c4473 72%, #b9808c 100%); }
+  .layer { position: absolute; will-change: transform, opacity; }
+  #title { left: 140px; top: 70px; width: 1100px; }
+  #title h1 { margin: 0; font-size: 66px; line-height: 1.08; font-weight: 750; letter-spacing: -0.025em; }
+  #title h1 .two { display: block; color: #f7b7a8; }
+  #title p { margin: 18px 0 0; font-size: 26px; font-weight: 450; opacity: .85; max-width: 760px; line-height: 1.4; }
+  .chipline { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 30px; }
+  .chip { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border-radius: 999px; font-size: 25px; font-weight: 600;
+    background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); box-shadow: 0 10px 30px -14px rgba(0,0,0,.5); }
+  #desk { width: 1280px; border-radius: 14px; overflow: hidden; background: #fff; transform-origin: 0 0;
+    box-shadow: 0 50px 100px -30px rgba(5,10,25,.7), 0 0 0 1px rgba(255,255,255,.14); }
+  #desk .bar { height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 16px; background: #ececeb; }
+  #desk.dark .bar { background: #1e1e1d; }
+  #desk .bar i { width: 13px; height: 13px; border-radius: 50%; display: block; }
+  iframe { border: 0; display: block; background: transparent; }
+  #d { width: 1280px; height: 800px; }
+  #phone { width: 414px; padding: 12px; border-radius: 60px; background: #0c0c0e; transform-origin: 0 0;
+    box-shadow: 0 50px 90px -24px rgba(5,10,25,.75), inset 0 0 0 2px #2b2b30; }
+  #phone .screen { border-radius: 48px; overflow: hidden; background: #f9f9f8; }
+  #phone.dark .screen { background: #2b2b29; }
+  #phone .status { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font: 600 16px "Inter", sans-serif; color: #141414; }
+  #phone.dark .status { color: #efede6; }
+  #phone .status .icons { display: flex; align-items: center; gap: 7px; }
+  #phone .status .sig { display: flex; align-items: flex-end; gap: 2px; height: 12px; }
+  #phone .status .sig b { width: 3px; background: currentColor; border-radius: 1px; }
+  #phone .status .sig b:nth-child(1) { height: 4px; } #phone .status .sig b:nth-child(2) { height: 6px; }
+  #phone .status .sig b:nth-child(3) { height: 9px; } #phone .status .sig b:nth-child(4) { height: 12px; }
+  #phone .status .bat { width: 25px; height: 12px; border-radius: 4px; border: 1.5px solid currentColor; position: relative; }
+  #phone .status .bat::after { content: ''; position: absolute; inset: 1.5px; right: 5px; border-radius: 2px; background: currentColor; }
+  #phone .status .island { width: 110px; height: 30px; border-radius: 20px; background: #0c0c0e; }
+  #p { width: 390px; height: 804px; }
+  #center { left: 0; top: 0; width: 1920px; height: 1080px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  #center .logo { width: 170px; height: 170px; filter: drop-shadow(0 24px 40px rgba(5,10,25,.55)); }
+  .brand { display: inline-flex; align-items: center; gap: 16px; font-size: 92px; font-weight: 800; letter-spacing: -0.03em; margin-top: 18px; }
+  /* On the dark background the pill is light, so it stands out. */
+  .ai { font-size: 46px; font-weight: 800; letter-spacing: .05em; padding: 12px 24px; border-radius: 999px; color: #1c2b4d;
+    background: linear-gradient(135deg, #ffffff 0%, #e9edf5 100%); box-shadow: 0 12px 28px -10px rgba(0,0,0,.6); }
+  #center .tag { font-size: 34px; font-weight: 500; margin-top: 18px; opacity: .92; }
+  #center .tag b { color: #f7b7a8; font-weight: 650; }
+  #center .small { font-size: 24px; margin-top: 26px; opacity: .8; }
+  #center .url { margin-top: 22px; font-size: 28px; font-weight: 650; padding: 12px 26px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+  #center .chipline { justify-content: center; max-width: 1400px; }
+  #press { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.55); border: 3px solid #fff; box-shadow: 0 6px 20px rgba(0,0,0,.35); pointer-events: none; }
+</style>
+</head>
+<body>
+  <div id="title" class="layer"></div>
+  <div id="desk" class="layer"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><iframe id="d" src="/index.html"></iframe></div>
+  <div id="phone" class="layer"><div class="screen"><div class="status"><span>9:41</span><span class="island"></span><span class="icons"><i class="sig"><b></b><b></b><b></b><b></b></i><i class="bat"></i></span></div><iframe id="p" src="/index.html"></iframe></div></div>
+  <div id="center" class="layer"></div>
+  <div id="press" class="layer"></div>
+  <script src="/demo-video/stage.js"></script>
+</body>
+</html>
