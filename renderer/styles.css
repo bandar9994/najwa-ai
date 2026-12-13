@@ -383,12 +383,14 @@ input, progress { accent-color: var(--accent-solid); }
    no avatar; the time shows when you point at it. */
 .msg.user { justify-content: flex-end; margin-bottom: 18px; }
 .msg.user .avatar { display: none; }
-.msg.user .body { flex: 0 1 auto; max-width: min(85%, 640px); display: flex; flex-direction: column; align-items: flex-end; }
+.msg.user .body { flex: 0 1 auto; min-width: 0; max-width: min(85%, 640px); display: flex; flex-direction: column; align-items: flex-end; }
 /* Its time is in the row of buttons under the bubble (app.js: .when). */
 .msg.user .meta { display: none; }
 .msg.user .actions { margin-top: 4px; align-items: center; }
 .msg .actions .when { font-size: 12px; color: var(--text-faint); padding: 0 6px; white-space: nowrap; }
-.msg.user .content { background: var(--bg-user); padding: 10px 16px; border-radius: 20px; white-space: pre-wrap; word-wrap: break-word; }
+/* Long links and file paths wrap inside the bubble (break-word would let one
+   stretch it past the screen). */
+.msg.user .content { max-width: 100%; background: var(--bg-user); padding: 10px 16px; border-radius: 20px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg.assistant .content { font-family: var(--font-read); font-size: 16.5px; line-height: 1.65; }
 .msg.assistant .content :is(table, th, td) { font-size: 15px; }
 .msg .content { overflow-wrap: anywhere; }

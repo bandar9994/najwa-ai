@@ -169,6 +169,20 @@ const srv = http.createServer((req, res) => {
   out(`a long message is a rounded box, not a circle (${JSON.stringify(shape)})`, shape.radius === '14px' && shape.w > shape.h * 2);
   await page.evaluate(() => hideToast());
 
+  // --- a long link in your message wraps inside its bubble (phone width)
+  await page.setViewportSize({ width: 390, height: 844 });
+  const wrap = await page.evaluate(() => {
+    const keep = S.current;
+    S.current = { id: 'wrap', title: 'Links', assistantId: S.settings.assistants[0].id, messages: [{ id: 'u', role: 'user', content: 'These need updating:\nhttps://www.example.com/content/dam/portal/guides/SelfServicePortalUserGuideAR.pdf', createdAt: Date.now() }] };
+    renderChat();
+    const c = document.querySelector('.msg.user .content').getBoundingClientRect();
+    const r = { left: Math.round(c.left), right: Math.round(c.right), page: document.documentElement.scrollWidth };
+    S.current = keep; renderChat();
+    return r;
+  });
+  out(`a long link in your message wraps inside the bubble (${JSON.stringify(wrap)})`, wrap.left >= 0 && wrap.right <= 390 && wrap.page <= 390);
+  await page.setViewportSize({ width: 1100, height: 750 });
+
   // --- computer: the same floating header as the phone
   const desk = await page.evaluate(() => {
     const r = (q) => document.querySelector(q).getBoundingClientRect();
