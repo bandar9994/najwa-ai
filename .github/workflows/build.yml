@@ -4,7 +4,39 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+    paths-ignore:
+      # Changes that aren't part of the app (the website, docs, store
+      # pictures, the README's pictures and the demo video) build nothing:
+      # a release goes out only when the app itself changed.
+      - 'site/**'
+      - 'docs/**'
+      - 'fastlane/**'
+      - 'README.md'
+      - 'PRIVACY.md'
+      - 'CLAUDE.md'
+      - 'scripts/readme-images/**'
+      - 'scripts/demo-video/**'
+      - '.claude/**'
+      # Only the phone apps.
+      - 'android/**'
+      - 'ios/**'
   pull_request:
+    paths-ignore:
+      # Changes that aren't part of the app (the website, docs, store
+      # pictures, the README's pictures and the demo video) build nothing:
+      # a release goes out only when the app itself changed.
+      - 'site/**'
+      - 'docs/**'
+      - 'fastlane/**'
+      - 'README.md'
+      - 'PRIVACY.md'
+      - 'CLAUDE.md'
+      - 'scripts/readme-images/**'
+      - 'scripts/demo-video/**'
+      - '.claude/**'
+      # Only the phone apps.
+      - 'android/**'
+      - 'ios/**'
   workflow_dispatch:
 
 jobs:
