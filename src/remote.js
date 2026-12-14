@@ -367,19 +367,34 @@ function remoteComputers({ getKey, getComputers, fetch = globalThis.fetch, probe
   // src/agent-files-desktop.js): { name, size, mime, data (base64) }. Each
   // sharing computer is asked in turn; its own answer ("isn't on this
   // computer", "only documents…") wins over a connection problem.
+  // A file an agent named in its reply, from whichever linked computer has it.
+  // The agent may run on a computer that isn't linked to this phone (the phone
+  // can talk to Hermes directly), so when none has it, say where it must be.
   async function file(path) {
-    let last = null;
+    let name = String(path).split('/').pop();
+    try { name = decodeURIComponent(name); } catch { /* not encoded */ }
+    const missing = [];
+    const unreachable = [];
     let said = null;
+    let old = null;
     for (const computer of await computers()) {
+      const label = computer.name || 'your computer';
       try {
         return await call(await locate(computer), 'file', { path }, { timeoutMs: 120000 });
       } catch (err) {
-        if (err.message === 'error 400') last = new RemoteError(`Najwa AI on ${computer.name || 'your computer'} is too old to send files. Update it there first.`);
+        if (err.message === 'error 400') old = old || new RemoteError(`Najwa AI on ${label} is too old to send files. Update it there first.`);
+        // (Najwa AI 1.0.276 says so without the code.)
+        else if (err.fromComputer && (err.code === 'missing' || /^That file isn't on this computer/.test(err.message))) missing.push(label);
         else if (err.fromComputer) said = said || err;
-        else last = err;
+        else unreachable.push(label);
       }
     }
-    throw said || last;
+    if (said) throw said;
+    if (old) throw old;
+    if (unreachable.length) {
+      throw new RemoteError(`Couldn't reach ${unreachable.join(', ')} to get ${name}. Check that it's on with Najwa AI open. If the file was made on another computer, open Najwa AI there, set up sync with this phone's passphrase, and turn on "Let my phone use this computer's models" in Settings → Models & providers.`);
+    }
+    throw new RemoteError(`${name} isn't on ${missing.join(', ')}. It's on the computer where it was made: open Najwa AI there, set up sync with this phone's passphrase, and turn on "Let my phone use this computer's models" in Settings → Models & providers.`);
   }
 
   // Answers a question a computer's connector asked, from a chat synced from

@@ -42,6 +42,16 @@
 
   const extOf = (p) => (/\.([A-Za-z0-9]+)$/.exec(String(p)) || [])[1]?.toLowerCase() || '';
   const nameOf = (p) => String(p).split('/').pop();
+  // The folder a file is in, short: "~/reports" for /home/<you>/reports, and
+  // only the last two folders of a deep one ("…/guides/rewritten").
+  const folderOf = (p) => {
+    const parts = String(p).replace(/^\/home\/[^/]+(?=\/)|^\/Users\/[^/]+(?=\/)/, '~').split('/').slice(0, -1);
+    if (parts.length <= 1) return parts[0] === '~' ? '~' : '/';
+    const shown = parts.length > 3 ? ['…', ...parts.slice(-2)] : parts;
+    let text = shown.join('/');
+    try { text = decodeURIComponent(text); } catch { /* not encoded */ }
+    return text;
+  };
 
   // An absolute path (or one in the home folder, ~/) ending in one of KINDS,
   // standing on its own: after a space, a quote, a backtick or a bracket, and
@@ -62,7 +72,7 @@
     return out;
   }
 
-  const api = { KINDS, MAX_BYTES, filePaths, extOf, nameOf };
+  const api = { KINDS, MAX_BYTES, filePaths, extOf, nameOf, folderOf };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.AgentFiles = api;
 })(typeof window !== 'undefined' ? window : globalThis);

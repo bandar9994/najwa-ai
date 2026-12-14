@@ -1843,7 +1843,9 @@ function agentFileList(msg) {
   });
   return h('div', { class: 'agent-files' }, paths.map((p) => h('div', { class: 'agent-file', title: p },
     h('span', { class: 'agent-file-icon', text: icon(p) }),
-    h('span', { class: 'agent-file-name', dir: 'ltr', translate: 'no', text: named(p) }),
+    h('span', { class: 'agent-file-label' },
+      h('span', { class: 'agent-file-name', dir: 'ltr', translate: 'no', text: named(p) }),
+      h('span', { class: 'agent-file-folder', dir: 'ltr', translate: 'no', text: AgentFiles.folderOf(p) })),
     h('span', { class: 'agent-file-actions' }, S.info.mobile
       ? [action('Open or save', api.files.open, p)]
       : [action('Open', api.files.open, p), action('Show in folder', api.files.show, p), action('Save a copy', api.files.save, p)]))));

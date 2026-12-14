@@ -13,6 +13,9 @@ const os = require('node:os');
 const path = require('node:path');
 const AgentFiles = require('../renderer/agent-files');
 const { checkFile, readFile, FileRefused } = require('../src/agent-files-desktop');
+const { linkKey, remoteComputers } = require('../src/remote');
+const { startRemoteServer } = require('../src/remote-server');
+const { toBase64 } = require('../src/sync');
 
 test('the file paths in a reply: Hermes\'s Word file, in Arabic text too, once each', () => {
   const reply = 'الملف موجود بصيغة Word هنا:\n\n/home/bandar/deem_guides_rewritten/Deem_Data_Rights_Management_Guide_AR.docx\n\n' +
@@ -85,6 +88,45 @@ test('and refuses hidden folders, links out of them or out of home, other kinds,
     refused(path.join(home, 'docs', 'gone.docx'), /isn't on this computer anymore/);
     refused('docs/Guide AR.docx', /home folder/);
   } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('each file shows the folder it is in, short, so two of the same name can be told apart', () => {
+  assert.strictEqual(AgentFiles.folderOf('/home/bandar/deem_guides_rewritten/Guide_AR.docx'), '~/deem_guides_rewritten');
+  assert.strictEqual(AgentFiles.folderOf('/home/bandar/Guide_AR.docx'), '~');
+  assert.strictEqual(AgentFiles.folderOf('~/work/a/b/c/Guide.docx'), '…/b/c');
+  assert.strictEqual(AgentFiles.folderOf('/Users/sam/My%20Docs/x.pdf'), '~/My Docs');
+  assert.strictEqual(AgentFiles.folderOf('/tmp/chart.png'), '/tmp');
+  assert.notStrictEqual(AgentFiles.folderOf('/home/b/deem_guides/G.docx'), AgentFiles.folderOf('/home/b/deem_guides_rewritten/G.docx'));
+});
+
+test('the phone gets the file from the linked computer that has it, else says where it must be', async () => {
+  const { root, home, tmp } = homeWith();
+  const key = toBase64(globalThis.crypto.getRandomValues(new Uint8Array(32)));
+  const server = await startRemoteServer({
+    port: 0,
+    host: '127.0.0.1',
+    getKey: async () => linkKey(key),
+    handlers: { hello: async () => ({ app: 'balimda', name: 'Desk' }), file: async (msg) => readFile(msg.path, { home, tmp }) }
+  });
+  const desk = { id: 'desk', name: 'Desk', addrs: ['127.0.0.1'], port: server.port, enabled: true };
+  // A port nothing listens on: a computer that's off.
+  const off = { id: 'off', name: 'BandarPC', addrs: ['127.0.0.1'], port: 9, enabled: true };
+  const phone = (computers) => remoteComputers({ getKey: async () => key, getComputers: async () => computers });
+  try {
+    const got = await phone({ off, desk }).file(path.join(home, 'docs', 'Guide AR.docx'));
+    assert.strictEqual(got.name, 'Guide AR.docx');
+    assert.strictEqual(Buffer.from(got.data, 'base64').toString(), 'word');
+    // Made on a computer that isn't linked (the phone talks to Hermes there directly).
+    await assert.rejects(phone({ desk }).file('/home/other/made/Report.docx'),
+      (err) => /^Report\.docx isn't on Desk\. It's on the computer where it was made/.test(err.message));
+    await assert.rejects(phone({ desk, off }).file('/home/other/made/Report.docx'),
+      (err) => /^Couldn't reach BandarPC to get Report\.docx\..*another computer/.test(err.message));
+    // A real refusal from the computer is said as it is.
+    await assert.rejects(phone({ desk }).file(path.join(home, '.ssh', 'notes.txt')), (err) => /only opens documents/.test(err.message));
+  } finally {
+    await server.close();
     fs.rmSync(root, { recursive: true, force: true });
   }
 });

@@ -19,7 +19,12 @@ const os = require('os');
 const path = require('path');
 const { KINDS, MAX_BYTES, extOf } = require('../renderer/agent-files');
 
-class FileRefused extends Error {}
+class FileRefused extends Error {
+  constructor(message, code) {
+    super(message);
+    if (code) this.code = code;
+  }
+}
 
 const ALLOWED_TEXT = 'Najwa AI only opens documents, spreadsheets, slides, PDFs, text files and pictures, up to 25 MB, in your home folder (not in hidden folders).';
 
@@ -46,7 +51,7 @@ function checkFile(asked, { home = os.homedir(), tmp = os.tmpdir() } = {}) {
   for (const c of candidates) {
     try { real = fs.realpathSync(c); break; } catch { /* try the next */ }
   }
-  if (!real) throw new FileRefused(`That file isn't on this computer anymore: ${path.basename(candidates[0])}`);
+  if (!real) throw new FileRefused(`That file isn't on this computer anymore: ${path.basename(candidates[0])}`, 'missing');
   const roots = [home, tmp].map((r) => { try { return fs.realpathSync(r); } catch { return r; } });
   const base = roots.find((r) => inside(real, r));
   if (!base) throw new FileRefused(ALLOWED_TEXT);

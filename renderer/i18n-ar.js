@@ -146,6 +146,8 @@
     '{} is bigger than 25 MB. Open it on the computer instead.': 'حجم {} أكبر من 25 ميجابايت. افتحه على الكمبيوتر.',
     'Najwa AI only opens documents, spreadsheets, slides, PDFs, text files and pictures, up to 25 MB, in your home folder (not in hidden folders).': 'نجوى AI يفتح فقط المستندات والجداول والعروض وملفات PDF والنصوص والصور، حتى 25 ميجابايت، من مجلد المستخدم (وليس من المجلدات المخفية).',
     'Najwa AI on {} is too old to send files. Update it there first.': 'نسخة نجوى AI على {} قديمة ولا ترسل الملفات. حدّثها هناك أولًا.',
+    'Couldn\'t reach {} to get {}. Check that it\'s on with Najwa AI open. If the file was made on another computer, open Najwa AI there, set up sync with this phone\'s passphrase, and turn on "Let my phone use this computer\'s models" in Settings → Models & providers.': 'تعذّر الوصول إلى {} لجلب {}. تأكد أنه يعمل ونجوى AI مفتوح عليه. وإذا كان الملف على كمبيوتر آخر، افتح نجوى AI هناك، وفعّل المزامنة بكلمة مرور هذا الجوال نفسها، ثم شغّل "السماح لجوالي باستخدام نماذج هذا الكمبيوتر" في الإعدادات ← النماذج والمزوّدون.',
+    '{} isn\'t on {}. It\'s on the computer where it was made: open Najwa AI there, set up sync with this phone\'s passphrase, and turn on "Let my phone use this computer\'s models" in Settings → Models & providers.': 'الملف {} ليس على {}. هو على الكمبيوتر الذي أُنشئ عليه: افتح نجوى AI هناك، وفعّل المزامنة بكلمة مرور هذا الجوال نفسها، ثم شغّل "السماح لجوالي باستخدام نماذج هذا الكمبيوتر" في الإعدادات ← النماذج والمزوّدون.',
     '✎ Enter a model name…': '✎ اكتب اسم النموذج…',
     'e.g. llama3.2, qwen3:8b, claude-opus-5-5': 'مثل: llama3.2 أو qwen3:8b أو claude-opus-5-5',
     'Use a model by name': 'استخدام نموذج باسمه',
