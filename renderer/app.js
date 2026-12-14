@@ -1023,6 +1023,7 @@ function renderMessage(chat, msg, index) {
       msg.recalled && msg.recalled.length ? h('details', { class: 'agent-done recalled' },
         h('summary', { text: `Used ${msg.recalled.length} earlier chat${msg.recalled.length === 1 ? '' : 's'}` }),
         ...msg.recalled.map((r) => h('a', { href: '#', dir: 'auto', text: r.title, onclick: (e) => { e.preventDefault(); openChat(r.chatId); } }))) : null,
+      !isUser && !msg.pending ? agentFileList(msg) : null,
       msg.error ? h('div', { class: 'error', text: msg.error }) : null,
       msg.notice ? h('div', { class: 'msg-notice', text: msg.notice }) : null,
       msg.pending ? null : actions));
@@ -1808,6 +1809,44 @@ function fileChip(f, onRemove) {
       h('span', { class: 'file-name', dir: 'ltr', translate: 'no', text: f.name }),
       h('span', { class: 'file-size', text: AttachFiles.formatSize(f.size || f.text.length) })),
     onRemove ? h('button', { class: 'file-remove', title: 'Remove', 'aria-label': `Remove ${f.name}`, text: '×', onclick: onRemove }) : null);
+}
+
+// Files an agent made on the computer and named in its reply (Hermes can't
+// send the file itself): each with Open, Show in folder and Save a copy on
+// the computer, or Open or save on the phone, which gets it through the
+// computer (renderer/agent-files.js).
+function agentFileList(msg) {
+  if (!api.files || typeof AgentFiles === 'undefined') return null;
+  const paths = AgentFiles.filePaths(msg.content);
+  if (!paths.length) return null;
+  const icon = (p) => {
+    const ext = AgentFiles.extOf(p);
+    return /^(png|jpe?g|gif|webp)$/.test(ext) ? '🖼' : /^(xlsx?|ods|csv)$/.test(ext) ? '📊' : /^(pptx?|odp)$/.test(ext) ? '📽' : ext === 'zip' ? '🗜' : '📄';
+  };
+  const named = (p) => { try { return decodeURIComponent(AgentFiles.nameOf(p)); } catch { return AgentFiles.nameOf(p); } };
+  const action = (label, run, p) => h('button', {
+    class: 'agent-file-btn',
+    text: label,
+    onclick: async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      if (S.info.mobile) toast('Getting the file from your computer…', 3000);
+      try {
+        const r = await run(p);
+        if (r && r.error) toast(r.error, 8000);
+      } catch (err) {
+        toast(`Couldn't open the file: ${errorText(err)}`, 8000);
+      } finally {
+        b.disabled = false;
+      }
+    }
+  });
+  return h('div', { class: 'agent-files' }, paths.map((p) => h('div', { class: 'agent-file', title: p },
+    h('span', { class: 'agent-file-icon', text: icon(p) }),
+    h('span', { class: 'agent-file-name', dir: 'ltr', translate: 'no', text: named(p) }),
+    h('span', { class: 'agent-file-actions' }, S.info.mobile
+      ? [action('Open or save', api.files.open, p)]
+      : [action('Open', api.files.open, p), action('Show in folder', api.files.show, p), action('Save a copy', api.files.save, p)]))));
 }
 
 function showFile(f) {

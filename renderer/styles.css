@@ -612,6 +612,15 @@ details.thinking summary { cursor: pointer; }
 .file-remove { border: 0; border-inline-start: 1px solid var(--border); background: none; color: var(--text-dim); font-size: 16px; padding: 4px 10px; cursor: pointer; }
 .file-remove:hover { color: var(--text); background: var(--bg-hover); }
 .msg-files { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 6px; }
+/* Files an agent made and named in its reply: the name, then its actions. */
+.agent-files { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 4px; }
+.agent-file { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 16px; background: var(--bg-elev); box-shadow: var(--shadow-sm); }
+.agent-file-icon { font-size: 20px; line-height: 1; }
+.agent-file-name { flex: 1 1 160px; min-width: 0; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.agent-file-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.agent-file-btn { border: 1px solid var(--border); border-radius: 999px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; padding: 6px 14px; cursor: pointer; }
+.agent-file-btn:hover { background: var(--bg-hover); }
+.agent-file-btn:disabled { opacity: 0.55; cursor: default; }
 .file-view { margin: 0; max-height: 70vh; overflow: auto; white-space: pre-wrap; word-break: break-word; font: 12.5px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; background: var(--bg-code); padding: 12px; border-radius: 8px; }
 .composer.dropping .composer-box, #composer.dropping .composer-box { border-color: var(--accent); box-shadow: var(--ring); }
 .attachment-remove { position: absolute; top: -6px; inset-inline-end: -6px; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1; cursor: pointer; display: grid; place-items: center; padding: 0; }

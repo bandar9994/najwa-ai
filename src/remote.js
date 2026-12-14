@@ -79,15 +79,21 @@ function pause(ms, signal) {
 async function* lines(body) {
   const reader = body.getReader();
   let buf = '';
+  // Where the search for the next line break goes on from: a long line (a
+  // file from the computer is one line of up to about 35 MB) isn't searched
+  // again from its start with every piece that arrives.
+  let from = 0;
   for (;;) {
     const { done, value } = await reader.read();
     if (done) break;
     buf += fromUtf8.decode(value, { stream: true });
     let i;
-    while ((i = buf.indexOf('\n')) >= 0) {
+    while ((i = buf.indexOf('\n', from)) >= 0) {
       yield buf.slice(0, i);
       buf = buf.slice(i + 1);
+      from = 0;
     }
+    from = buf.length;
   }
   if (buf) yield buf;
 }
@@ -357,6 +363,25 @@ function remoteComputers({ getKey, getComputers, fetch = globalThis.fetch, probe
     return call(await locate(target.computer), 'approve', { provider: target.provider, payload }, { timeoutMs: 15000 });
   }
 
+  // A file an agent named in its reply, from the computer that has it (see
+  // src/agent-files-desktop.js): { name, size, mime, data (base64) }. Each
+  // sharing computer is asked in turn; its own answer ("isn't on this
+  // computer", "only documents…") wins over a connection problem.
+  async function file(path) {
+    let last = null;
+    let said = null;
+    for (const computer of await computers()) {
+      try {
+        return await call(await locate(computer), 'file', { path }, { timeoutMs: 120000 });
+      } catch (err) {
+        if (err.message === 'error 400') last = new RemoteError(`Najwa AI on ${computer.name || 'your computer'} is too old to send files. Update it there first.`);
+        else if (err.fromComputer) said = said || err;
+        else last = err;
+      }
+    }
+    throw said || last;
+  }
+
   // Answers a question a computer's connector asked, from a chat synced from
   // it (or a reply written there for this phone).
   async function answerOn(computerId, payload) {
@@ -466,7 +491,7 @@ function remoteComputers({ getKey, getComputers, fetch = globalThis.fetch, probe
     return told.reduce((a, b) => a + b, 0);
   }
 
-  return { listModels, streamChat, approve, answerOn, locate, call, watch, pushed };
+  return { listModels, streamChat, approve, answerOn, locate, call, watch, pushed, file };
 }
 
 module.exports = { PORT, PATH, MAX_SKEW_MS, RemoteError, linkKey, lock, unlock, lines, remoteComputers, modelName };

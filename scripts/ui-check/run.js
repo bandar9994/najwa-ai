@@ -169,6 +169,20 @@ const srv = http.createServer((req, res) => {
   out(`a long message is a rounded box, not a circle (${JSON.stringify(shape)})`, shape.radius === '14px' && shape.w > shape.h * 2);
   await page.evaluate(() => hideToast());
 
+  // --- a file an agent named in its reply gets its own row with an action
+  const agentFile = await page.evaluate(() => {
+    const keep = S.current;
+    S.current = { id: 'af', title: 'Word file', assistantId: S.settings.assistants[0].id, messages: [
+      { id: 'u', role: 'user', content: 'Give it to me as Word', createdAt: Date.now() },
+      { id: 'a', role: 'assistant', content: 'Here it is:\n\n/home/me/deem_final_delivery/Deem_Data_Rights_Management_Guide_AR.docx', model: { provider: 'hermes', model: 'hermes-agent' }, createdAt: Date.now() }] };
+    renderChat();
+    const row = document.querySelector('.agent-file');
+    const r = row && { name: row.querySelector('.agent-file-name').textContent, buttons: [...row.querySelectorAll('.agent-file-btn')].map((b) => b.textContent) };
+    S.current = keep; renderChat();
+    return r;
+  });
+  out(`a file named in a reply shows with its actions (${JSON.stringify(agentFile)})`, !!agentFile && agentFile.name === 'Deem_Data_Rights_Management_Guide_AR.docx' && agentFile.buttons.length >= 1);
+
   // --- a long link in your message wraps inside its bubble (phone width)
   await page.setViewportSize({ width: 390, height: 844 });
   const wrap = await page.evaluate(() => {
