@@ -218,7 +218,8 @@ contextBridge.exposeInMainWorld('balimda', {
   files: {
     open: invoke('files:open'),
     show: invoke('files:show'),
-    save: invoke('files:save')
+    save: invoke('files:save'),
+    picture: invoke('files:picture')
   },
   connectors: {
     test: invoke('connectors:test')

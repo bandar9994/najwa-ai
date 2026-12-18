@@ -12,7 +12,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const AgentFiles = require('../renderer/agent-files');
-const { checkFile, readFile, FileRefused } = require('../src/agent-files-desktop');
+const { checkFile, readFile, readPicture, FileRefused } = require('../src/agent-files-desktop');
 const { linkKey, remoteComputers } = require('../src/remote');
 const { startRemoteServer } = require('../src/remote-server');
 const { toBase64 } = require('../src/sync');
@@ -35,6 +35,36 @@ test('not files: links, other kinds, climbing up, and the model\'s thinking', ()
   assert.deepStrictEqual(AgentFiles.filePaths('/home/me/../../etc/passwd.txt'), []);
   assert.deepStrictEqual(AgentFiles.filePaths('<think>maybe /home/me/draft.docx</think>The final one is /home/me/final.docx'), ['/home/me/final.docx']);
   assert.ok(AgentFiles.filePaths(`/${'a'.repeat(100000)} x`).length === 0);
+});
+
+test('a file Hermes names with MEDIA: counts too', () => {
+  assert.deepStrictEqual(AgentFiles.filePaths('MEDIA:/home/me/.hermes/cache/images/tv.png\n\nHere: MEDIA:~/out/report.pdf'),
+    ['/home/me/.hermes/cache/images/tv.png', '~/out/report.pdf']);
+});
+
+test('Hermes\' cache of what it made is open (pictures and documents), the rest of ~/.hermes is not', () => {
+  const { root, home, tmp } = homeWith();
+  const put = (rel, body) => { const p = path.join(home, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, body); return p; };
+  const refused = (p) => assert.throws(() => checkFile(p, { home, tmp }), FileRefused, p);
+  try {
+    const shot = put('.hermes/cache/images/tv.png', 'png');
+    put('.hermes/profiles/work/cache/documents/notes.pdf', 'pdf');
+    assert.strictEqual(checkFile(shot, { home, tmp }).mime, 'image/png');
+    assert.strictEqual(checkFile('~/.hermes/profiles/work/cache/documents/notes.pdf', { home, tmp }).name, 'notes.pdf');
+    assert.strictEqual(readPicture('~/.hermes/cache/images/tv.png', { home, tmp }), `data:image/png;base64,${Buffer.from('png').toString('base64')}`);
+    // Only pictures are shown as pictures.
+    assert.throws(() => readPicture('~/.hermes/profiles/work/cache/documents/notes.pdf', { home, tmp }), FileRefused);
+    refused(put('.hermes/.env.txt', 'KEY=1'));
+    refused(put('.hermes/auth/token.txt', 'secret'));
+    refused(put('.hermes/cache/.hidden/x.png', 'png'));
+    refused(put('.hermes/profiles/.x/cache/y.png', 'png'));
+    refused(put('.config/cache/z.png', 'png'));
+    // A link in the cache to a key file is still refused.
+    fs.symlinkSync(path.join(home, '.hermes', 'auth', 'token.txt'), path.join(home, '.hermes', 'cache', 'images', 'token.txt'));
+    refused(path.join(home, '.hermes', 'cache', 'images', 'token.txt'));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
 
 function homeWith() {

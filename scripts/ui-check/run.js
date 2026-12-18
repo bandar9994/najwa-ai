@@ -188,6 +188,37 @@ const srv = http.createServer((req, res) => {
   out(`a file named in a reply shows with its actions and its folder (${JSON.stringify(agentFile)})`, !!agentFile && agentFile.name === 'Deem_Data_Rights_Management_Guide_AR.docx' && agentFile.buttons.length >= 1
     && agentFile.folders.join('|') === '~/deem_final_delivery|~/deem_guides_rewritten');
 
+  // --- a picture Hermes made (MEDIA: path) is fetched and shown; one it can't get says why
+  await page.setViewportSize({ width: 390, height: 844 });
+  const media = await page.evaluate(async () => {
+    window.keptChat = S.current;
+    const keepPicture = api.files.picture;
+    const c = document.createElement('canvas'); c.width = 320; c.height = 200;
+    const g = c.getContext('2d'); g.fillStyle = '#2b4c7e'; g.fillRect(0, 0, 320, 200); g.fillStyle = '#e8a0a8'; g.fillRect(40, 40, 240, 120);
+    const png = c.toDataURL('image/png');
+    const asked = [];
+    api.files.picture = async (p) => { asked.push(p); return p.endsWith('tv.png') ? { ok: true, src: png } : { error: 'BandarPC couldn\'t be reached.' }; };
+    S.current = { id: 'media', title: 'TV', assistantId: S.settings.assistants[0].id, messages: [
+      { id: 'u', role: 'user', content: 'Take a picture of the TV', createdAt: Date.now() },
+      { id: 'a', role: 'assistant', content: 'MEDIA:/home/me/.hermes/cache/images/tv.png\n\nTaken just now.\n\nMEDIA:/home/me/.hermes/cache/images/gone.png', model: { provider: 'hermes', model: 'hermes-agent' }, createdAt: Date.now() }] };
+    renderChat();
+    await new Promise((r) => setTimeout(r, 100));
+    renderChat();   // a redraw keeps the picture (fetched once)
+    const cards = [...document.querySelectorAll('.media-picture')];
+    const r = { asked, cards: cards.map((x) => (x.querySelector('img') ? 'img' : x.classList.contains('failed') ? 'failed' : 'loading')),
+      note: (document.querySelector('.media-picture.failed .media-picture-note') || {}).textContent,
+      retry: !!document.querySelector('.media-picture.failed button'),
+      text: document.querySelector('.msg.assistant .content').textContent.includes('On the Hermes computer') };
+    (cards[0] || document.body).scrollIntoView({ block: 'start' });
+    api.files.picture = keepPicture;
+    return r;
+  });
+  await page.screenshot({ path: path.join(SHOTS, 'media-pictures.png') });
+  await page.evaluate(() => { S.current = window.keptChat; renderChat(); });
+  await page.setViewportSize({ width: 1100, height: 750 });
+  out(`a picture Hermes made shows in the reply, one it can't get says why (${JSON.stringify(media)})`,
+    media.cards.join() === 'img,failed' && media.asked.length === 2 && media.retry && /reached/.test(media.note || '') && !media.text);
+
   // --- a long link in your message wraps inside its bubble (phone width)
   await page.setViewportSize({ width: 390, height: 844 });
   const wrap = await page.evaluate(() => {

@@ -1170,9 +1170,13 @@ function fillContent(container, msg) {
   // While a reply is being written, show it as the reply style setting says
   // (by default a sentence at a time). The finished reply is shown whole.
   const shown = msg.pending ? SpeechText.shownWhileWriting(answer, S.settings.replyStyle) : answer;
-  const body = renderMarkdown(SpeechText.mediaNotes(shown));
+  // A finished reply's MEDIA: pictures are shown (fetched from the computer)
+  // instead of a note with their names.
+  const media = !msg.pending && api.files && api.files.picture ? SpeechText.mediaPictures(shown) : [];
+  const body = renderMarkdown(SpeechText.mediaNotes(shown, { pictures: !media.length }));
   if (msg.pending) body.classList.add('typing');
   container.append(...body.childNodes.length ? [body] : []);
+  if (media.length) container.append(h('div', { class: 'media-pictures' }, media.map(mediaPicture)));
   if (msg.pending && !shown.trim() && (thinking == null || done) && !(msg.tools && msg.tools.length)) {
     container.append(h('span', { class: 'typing' }));
     if (msg.waiting && msg.model) {
@@ -1877,6 +1881,42 @@ function drawPictures() {
 
 // A message's pictures (only data: images are shown, whatever a synced chat holds).
 const picturesOf = (msg) => (Array.isArray(msg.images) ? msg.images : []).filter((u) => typeof u === 'string' && u.startsWith('data:image/'));
+
+// Pictures Hermes made, by their path on its computer: { src } or { error },
+// or a promise while it's being fetched (from this computer, or by the phone
+// from the linked computer that has it). Kept while the app runs.
+const mediaCache = new Map();
+function mediaPicture(path) {
+  const name = (() => { try { return decodeURIComponent(AgentFiles.nameOf(path)); } catch { return AgentFiles.nameOf(path); } })();
+  const card = h('figure', { class: 'media-picture' });
+  card.dataset.path = path;
+  const fill = (node, got) => {
+    if (got && got.src) {
+      node.replaceChildren(h('img', { src: got.src, alt: name, title: 'Show larger', onclick: () => showPicture(got.src) }));
+      node.classList.remove('loading', 'failed');
+    } else {
+      node.classList.toggle('loading', !got);
+      node.classList.toggle('failed', !!got);
+      node.replaceChildren(
+        h('span', { class: 'media-picture-name', dir: 'ltr', translate: 'no', text: `🖼 ${name}` }),
+        h('span', { class: 'media-picture-note', text: got ? got.error : S.info.mobile ? 'Getting the picture from your computer…' : 'Loading the picture…' }),
+        got ? h('button', { class: 'agent-file-btn', text: 'Try again', onclick: () => { mediaCache.delete(path); fill(node, null); load(); } }) : null);
+    }
+  };
+  const load = () => {
+    if (mediaCache.has(path)) return;
+    const done = (got) => {
+      mediaCache.set(path, got);
+      for (const n of document.querySelectorAll('.media-picture')) if (n.dataset.path === path) fill(n, got);
+    };
+    mediaCache.set(path, Promise.resolve(api.files.picture(path))
+      .then((r) => done(r && r.src ? { src: r.src } : { error: (r && r.error) || 'Couldn\'t open the file.' }), (err) => done({ error: errorText(err) })));
+  };
+  const known = mediaCache.get(path);
+  fill(card, known && !(known instanceof Promise) ? known : null);
+  load();
+  return card;
+}
 
 function showPicture(src) {
   openModal({ title: 'Picture', wide: true, body: h('img', { class: 'picture-full', src, alt: 'Picture' }) });

@@ -771,6 +771,8 @@ function registerIpc() {
     shell.showItemInFolder(f.path);
     return {};
   }));
+  // A picture Hermes made (a MEDIA: path in its reply), shown in the chat.
+  ipcMain.handle('files:picture', onFile(async (f) => ({ src: agentFiles.readPicture(f.path) })));
   ipcMain.handle('files:save', onFile(async (f) => {
     const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, { title: tr('Save a copy'), defaultPath: path.join(app.getPath('downloads'), f.name) });
     if (canceled || !filePath) return { canceled: true };

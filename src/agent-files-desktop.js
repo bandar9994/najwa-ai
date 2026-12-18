@@ -9,8 +9,10 @@
 // A reply is written by a model, so a path in it is never trusted as it is.
 // Only a regular file is served, in the home folder or the temporary folder,
 // not in a hidden folder (like ~/.ssh or ~/.hermes, where keys live) or
-// through a link out of them, of a kind in AgentFiles.KINDS (documents,
-// spreadsheets, slides, PDFs, text, pictures), up to AgentFiles.MAX_BYTES.
+// through a link out of them (except Hermes' own cache of what it made,
+// ~/.hermes/cache/… and a profile's ~/.hermes/profiles/<name>/cache/…), of a
+// kind in AgentFiles.KINDS (documents, spreadsheets, slides, PDFs, text,
+// pictures), up to AgentFiles.MAX_BYTES.
 
 'use strict';
 
@@ -27,6 +29,15 @@ class FileRefused extends Error {
 }
 
 const ALLOWED_TEXT = 'Najwa AI only opens documents, spreadsheets, slides, PDFs, text files and pictures, up to 25 MB, in your home folder (not in hidden folders).';
+
+// Hermes saves the pictures and documents it makes in its cache:
+// ~/.hermes/cache/images/…, or a profile's ~/.hermes/profiles/<name>/cache/….
+function hermesCache(parts) {
+  if (parts[0] !== '.hermes') return 0;
+  if (parts[1] === 'cache') return 2;
+  if (parts[1] === 'profiles' && parts[2] && !parts[2].startsWith('.') && parts[3] === 'cache') return 4;
+  return 0;
+}
 
 function inside(child, parent) {
   const rel = path.relative(parent, child);
@@ -55,7 +66,9 @@ function checkFile(asked, { home = os.homedir(), tmp = os.tmpdir() } = {}) {
   const roots = [home, tmp].map((r) => { try { return fs.realpathSync(r); } catch { return r; } });
   const base = roots.find((r) => inside(real, r));
   if (!base) throw new FileRefused(ALLOWED_TEXT);
-  if (path.relative(base, real).split(path.sep).some((part) => part.startsWith('.'))) throw new FileRefused(ALLOWED_TEXT);
+  const parts = path.relative(base, real).split(path.sep);
+  const skip = base === roots[0] ? hermesCache(parts) : 0;
+  if (parts.slice(skip).some((part) => part.startsWith('.'))) throw new FileRefused(ALLOWED_TEXT);
   const ext = extOf(real);
   if (!KINDS[ext]) throw new FileRefused(ALLOWED_TEXT);
   const st = fs.statSync(real);
@@ -64,10 +77,17 @@ function checkFile(asked, { home = os.homedir(), tmp = os.tmpdir() } = {}) {
   return { path: real, name: path.basename(real), size: st.size, mime: KINDS[ext] };
 }
 
+/** A picture the reply named, to show in the chat: a data: URL. */
+function readPicture(asked, opts) {
+  const f = checkFile(asked, opts);
+  if (!f.mime.startsWith('image/')) throw new FileRefused(ALLOWED_TEXT);
+  return `data:${f.mime};base64,${fs.readFileSync(f.path).toString('base64')}`;
+}
+
 /** The checked file with its contents, for the phone: { name, size, mime, data (base64) }. */
 function readFile(asked, opts) {
   const f = checkFile(asked, opts);
   return { name: f.name, size: f.size, mime: f.mime, data: fs.readFileSync(f.path).toString('base64') };
 }
 
-module.exports = { checkFile, readFile, FileRefused, ALLOWED_TEXT };
+module.exports = { checkFile, readFile, readPicture, FileRefused, ALLOWED_TEXT };

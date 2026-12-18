@@ -57,7 +57,7 @@
   // standing on its own: after a space, a quote, a backtick or a bracket, and
   // before one, the end, or a closing punctuation mark. Percent-encoded
   // spaces stay as they are (that's how they appear in the reply).
-  const PATH = new RegExp(String.raw`(?:^|[\s\`'"(\[<«])((?:~/|/)[^\s\`'"<>()\[\]«»]*\.(?:` + Object.keys(KINDS).join('|') + String.raw`))(?=$|[\s\`'"<>)\]»,;:!?،.])`, 'gi');
+  const PATH = new RegExp(String.raw`(?:^|[\s\`'"(\[<«]|MEDIA:)((?:~/|/)[^\s\`'"<>()\[\]«»]*\.(?:` + Object.keys(KINDS).join('|') + String.raw`))(?=$|[\s\`'"<>)\]»,;:!?،.])`, 'gi');
 
   /** The file paths named in a reply's text, in order, without repeats. */
   function filePaths(text) {

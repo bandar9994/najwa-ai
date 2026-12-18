@@ -464,6 +464,16 @@ window.balimda = {
         if (/cancel/i.test(String(err && err.message))) return { canceled: true };
         return { error: err.message || String(err) };
       }
+    },
+    // A picture Hermes made (a MEDIA: path in its reply), to show in the chat.
+    picture: async (path) => {
+      try {
+        const f = await computers.file(path);
+        if (!/^image\//.test(f.mime)) return { error: `Couldn't open the file: ${f.name}` };
+        return { ok: true, src: `data:${f.mime};base64,${f.data}` };
+      } catch (err) {
+        return { error: err.message || String(err) };
+      }
     }
   },
   ai: {
