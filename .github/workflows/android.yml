@@ -52,6 +52,10 @@ jobs:
       # a debug APK signed with the test key in android/app is built instead
       # (fine for your own phone).
       BALIMDA_KEYSTORE_BASE64: ${{ secrets.BALIMDA_KEYSTORE_BASE64 }}
+      # A bandar/* branch builds the test app instead ("Najwa AI Test", its own
+      # app ID, no updater: android/app/build.gradle), published to the
+      # android-test release to try before merging.
+      NAJWA_TEST_BUILD: ${{ github.event_name == 'push' && startsWith(github.ref, 'refs/heads/bandar/') && '1' || '' }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -98,6 +102,7 @@ jobs:
       # This APK updates itself (UpdatePlugin, and the permission to install
       # apps); the Google Play build must have neither (build.gradle, najwaStore).
       - name: Check the updater is in this APK and not in the Google Play build
+        if: env.NAJWA_TEST_BUILD != '1'
         working-directory: android
         run: |
           AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
@@ -133,6 +138,19 @@ jobs:
       # so people never get an APK that can't update their installed app. And
       # only from main: work on other branches isn't released until it's merged
       # (its APK is still attached to the run above for testing).
+      - name: Publish the test app to the android-test release
+        if: env.NAJWA_TEST_BUILD == '1' && env.BALIMDA_KEYSTORE_BASE64 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp Najwa-AI-android.apk Najwa-AI-Test.apk
+          NOTES="Najwa AI Test 1.0.${GITHUB_RUN_NUMBER}: a test build of ${GITHUB_REF_NAME} (${GITHUB_SHA::7}, $(date -u '+%Y-%m-%d %H:%M UTC')), not the released app. It installs beside Najwa AI as its own app, with its own chats and settings, and doesn't update itself: install the newest test build from here."
+          if gh release view android-test >/dev/null 2>&1; then
+            gh release edit android-test --prerelease --target "$GITHUB_SHA" --title "Najwa AI Test (${GITHUB_REF_NAME})" --notes "$NOTES"
+          else
+            gh release create android-test --prerelease --target "$GITHUB_SHA" --title "Najwa AI Test (${GITHUB_REF_NAME})" --notes "$NOTES"
+          fi
+          gh release upload android-test Najwa-AI-Test.apk --clobber
       - name: Publish to the android-latest release
         if: ((github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch') && env.BALIMDA_KEYSTORE_BASE64 != ''
         env:
