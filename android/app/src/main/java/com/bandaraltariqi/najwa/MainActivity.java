@@ -18,6 +18,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(NetPlugin.class);
         registerPlugin(BrowsePlugin.class);
         registerPlugin(StorePlugin.class);
+        registerPlugin(TerminalPlugin.class);
         // The GitHub build's updater (none in the Google Play build).
         for (Class<? extends Plugin> plugin : ExtraPlugins.list()) registerPlugin(plugin);
         super.onCreate(savedInstanceState);
