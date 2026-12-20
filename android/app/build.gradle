@@ -19,17 +19,12 @@ releaseSigningEnv.complete = releaseSigningEnv.file && releaseSigningEnv.storePa
 def najwaStore = (System.getenv("NAJWA_STORE") ?: project.findProperty("najwaStore") ?: "")
         .toString().trim().toLowerCase().replaceAll("[^a-z0-9_-]", "")
 
-// A test build (NAJWA_TEST_BUILD=1; CI makes one for each bandar/* branch):
-// its own app, "Najwa AI Test", that installs beside Najwa AI without touching
-// it, and never updates itself to the released app.
-def testBuild = System.getenv("NAJWA_TEST_BUILD") == "1"
-
 android {
     // The GitHub (sideloaded) build updates itself: UpdatePlugin and the
     // permission to install apps (src/github). The Google Play build is updated
     // by Play and has neither (src/play): Play doesn't allow apps to update
     // themselves. Debug and release both merge src/github's manifest.
-    def selfUpdating = najwaStore != "play" && !testBuild
+    def selfUpdating = najwaStore != "play"
     sourceSets {
         main.java.srcDirs += (selfUpdating ? "src/github/java" : "src/play/java")
         if (selfUpdating) {
@@ -43,8 +38,7 @@ android {
         buildConfig true
     }
     defaultConfig {
-        applicationId testBuild ? "com.bandaraltariqi.najwa.test" : "com.bandaraltariqi.najwa"
-        manifestPlaceholders = [appLabel: testBuild ? "Najwa AI Test" : "@string/app_name"]
+        applicationId "com.bandaraltariqi.najwa"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // CI sets the build number so each new APK installs as an update.
