@@ -149,6 +149,8 @@ jobs:
               --notes "Newest Android build. Download Najwa-AI-android.apk and open it on your phone; later updates install over it and keep your chats. Moving from a build before the app ID change (com.bandaraltariqi.najwa) is a one-time reinstall: sign in to sync and enter your passphrase, and your chats come back through sync."
           fi
           gh release upload android-latest Najwa-AI-android.apk --clobber
+          # The old "Najwa AI Test" download (no longer made): gone with its tag.
+          gh release delete android-test --cleanup-tag --yes 2>/dev/null || true
           # What changed since the release before (its tag still points there
           # until refresh-release.sh moves it): shown by Orion Store and
           # Obtainium, and by the app when it offers the update.
