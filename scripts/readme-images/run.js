@@ -9,6 +9,10 @@
 //
 //   npm run build:web && node scripts/readme-images/run.js
 //
+// With "windows": store screenshots of the Windows app instead (English, in
+// a Windows 11 window with the menu bar the app has there), in
+// docs/images/windows/:  node scripts/readme-images/run.js windows
+//
 // Needs Playwright with Chromium (not a dependency of the app). The sample
 // chats are in demo.js.
 
@@ -73,6 +77,34 @@ const CSS = `
   .cap b { display: block; font-size: 22px; font-weight: 750; }
   .cap span { font-size: 14px; font-weight: 500; opacity: .85; }
 `;
+// A Windows 11 window: the app's icon and name, minimize / maximize / close,
+// and the menu bar Najwa AI shows on Windows (main.js).
+const GLYPH = {
+  min: '<svg width="10" height="10"><path d="M0 5.5h10" stroke="currentColor"/></svg>',
+  max: '<svg width="10" height="10"><rect x=".5" y=".5" width="9" height="9" fill="none" stroke="currentColor"/></svg>',
+  close: '<svg width="10" height="10"><path d="M.5 .5l9 9M9.5 .5l-9 9" stroke="currentColor"/></svg>'
+};
+const winWindows = (src, icon, { x, y, w, dark = false }) =>
+  `<div class="ww${dark ? ' dark' : ''}" style="left:${x}px;top:${y}px;width:${w}px">` +
+  `<div class="tb"><img class="ic" src="${icon}"><span>Najwa AI</span><b>${GLYPH.min}</b><b>${GLYPH.max}</b><b>${GLYPH.close}</b></div>` +
+  `<div class="mb"><span>File</span><span>Edit</span><span>View</span><span>Window</span></div><img class="app" src="${src}"></div>`;
+const WINDOWS_CSS = (font) => `
+  @font-face { font-family: Inter; src: url(${font}) format('woff2'); font-weight: 100 900; }
+  .ww { position: absolute; border-radius: 8px; overflow: hidden; background: #fff; font: 400 12px Inter, "Segoe UI", sans-serif; color: #1a1a1a;
+    box-shadow: 0 32px 64px -16px rgba(5,10,25,.55), 0 0 0 1px rgba(0,0,0,.18); }
+  .ww .tb { height: 32px; display: flex; align-items: center; background: #f3f3f3; }
+  .ww .tb .ic { width: 16px; height: 16px; margin: 0 10px 0 12px; }
+  .ww .tb span { flex: 1; }
+  .ww .tb b { width: 46px; height: 32px; display: grid; place-items: center; color: #1a1a1a; }
+  .ww .mb { height: 24px; display: flex; align-items: center; gap: 2px; padding: 0 4px; background: #f3f3f3; border-bottom: 1px solid #e5e5e5; }
+  .ww .mb span { padding: 3px 8px; font-size: 12px; }
+  .ww.dark { background: #202020; color: #fff; box-shadow: 0 32px 64px -16px rgba(5,10,25,.55), 0 0 0 1px rgba(255,255,255,.1); }
+  .ww.dark .tb, .ww.dark .mb { background: #202020; }
+  .ww.dark .tb b { color: #fff; }
+  .ww.dark .mb { border-bottom-color: #2d2d2d; }
+  .ww .app { display: block; width: 100%; }
+`;
+
 const win = (src, { x, y, w, dark = false }) =>
   `<div class="win${dark ? ' dark' : ''}" style="left:${x}px;top:${y}px;width:${w}px"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div><img src="${src}"></div>`;
 const phone = (src, { x, y, w }) => `<div class="phone" style="left:${x}px;top:${y}px;width:${w}px"><img src="${src}"></div>`;
@@ -80,10 +112,11 @@ const phone = (src, { x, y, w }) => `<div class="phone" style="left:${x}px;top:$
 const cap = (title, sub, { x, y, align = 'left' }) =>
   `<div class="cap" style="${align === 'right' ? `right:calc(100% - ${x}px)` : `left:${x}px`};top:${y}px;text-align:${align}"><b>${title}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
 
-async function compose(browser, file, { width, height }, html) {
+async function compose(browser, file, { width, height }, html, css = '') {
   const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 1 });
-  await page.setContent(`<!doctype html><style>${CSS}</style><div class="stage" style="width:${width}px;height:${height}px">${html}</div>`);
-  await page.waitForTimeout(200);
+  await page.setContent(`<!doctype html><style>${CSS}${css}</style><div class="stage" style="width:${width}px;height:${height}px">${html}</div>`);
+  await page.waitForTimeout(300);
+  fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
   await page.screenshot({ path: path.join(out, file) });
   await page.close();
   console.log('wrote', path.relative(root, path.join(out, file)));
@@ -94,6 +127,25 @@ async function compose(browser, file, { width, height }, html) {
   const url = `http://127.0.0.1:${srv.address().port}/index.html`;
   const browser = await chromium.launch();
   const S = (opts) => shot(browser, url, opts);
+
+  if (process.argv[2] === 'windows') {
+    const icon = `data:image/png;base64,${fs.readFileSync(path.join(root, 'build', 'icon.png')).toString('base64')}`;
+    const css = WINDOWS_CSS(`data:font/woff2;base64,${fs.readFileSync(path.join(www, 'fonts', 'Inter-Latin.woff2')).toString('base64')}`);
+    const settings = (tab) => (page) => page.evaluate((t) => { openSettings(t); setTimeout(() => document.activeElement.blur(), 50); }, tab);
+    const shots = [
+      ['windows/1-chat.png', { size: DESKTOP, scene: 'code' }],
+      ['windows/2-hermes.png', { size: DESKTOP, scene: 'hermes-ask' }],
+      ['windows/3-dark.png', { size: DESKTOP, scheme: 'dark', scene: 'cafe-pc' }],
+      ['windows/4-memory.png', { size: DESKTOP, scheme: 'dark', scene: 'code', after: settings('memory') }]
+    ];
+    for (const [file, opts] of shots) {
+      const src = await S(opts);
+      await compose(browser, file, { width: 1400, height: 1000 }, winWindows(src, icon, { x: 60, y: 30, w: 1280, dark: opts.scheme === 'dark' }), css);
+    }
+    await browser.close();
+    srv.close();
+    return;
+  }
 
   // hero: the computer with a coding chat, the phone with a trip plan.
   const heroDesk = await S({ size: DESKTOP, scene: 'code' });
