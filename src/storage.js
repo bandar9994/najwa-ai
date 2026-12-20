@@ -48,7 +48,8 @@ const DEFAULT_SETTINGS = {
     // its own memory, so Najwa AI's isn't sent unless shareMemory is on.
     hermes: { enabled: false, baseUrl: 'http://127.0.0.1:8642/v1', apiKey: '', shareMemory: false },
     anthropic: { enabled: true, apiKey: '' },
-    openai: { enabled: true, baseUrl: 'https://api.openai.com/v1', apiKey: '' }
+    openai: { enabled: true, baseUrl: 'https://api.openai.com/v1', apiKey: '' },
+    deepseek: { enabled: true, baseUrl: 'https://api.deepseek.com', apiKey: '' }
   },
   assistants: [
     {
@@ -159,6 +160,29 @@ function mergeDefaults(defaults, saved) {
     else out[k] = v;
   }
   return out;
+}
+
+// DeepSeek used to be set up in the OpenAI slot (its address with a DeepSeek
+// key). It has its own provider now: move it there with its key, put OpenAI
+// back as it was, and point the settings' model choices at it. (Chats that
+// used it are followed by the window: renderer/app.js upgradeRef.)
+const isDeepseekUrl = (u) => {
+  try {
+    return /(^|\.)deepseek\.com$/i.test(new URL(String(u)).hostname);
+  } catch {
+    return false;
+  }
+};
+function moveDeepseek(settings, defaults) {
+  const p = settings.providers || {};
+  if (!p.openai || !isDeepseekUrl(p.openai.baseUrl) || (p.deepseek && p.deepseek.apiKey)) return settings;
+  const { enabled, baseUrl, apiKey } = p.openai;
+  p.deepseek = { ...structuredClone(defaults.providers.deepseek), enabled: enabled !== false, baseUrl, apiKey: apiKey || '' };
+  p.openai = structuredClone(defaults.providers.openai);
+  const fix = (m) => (m && m.provider === 'openai' ? { ...m, provider: 'deepseek' } : m);
+  settings.defaultModel = fix(settings.defaultModel);
+  for (const a of settings.assistants || []) if (a.model) a.model = fix(a.model);
+  return settings;
 }
 
 class Storage {
@@ -551,7 +575,7 @@ class Storage {
     for (const c of settings.connectors || []) {
       if (c.token) c.token = this.decrypt(c.token);
     }
-    return settings;
+    return moveDeepseek(settings, this.defaults);
   }
 
   async saveSettings(settings) {
@@ -633,4 +657,4 @@ class Storage {
   }
 }
 
-module.exports = { Storage, DEFAULT_SETTINGS, SHARED_SETTINGS, mergeDefaults, previewText };
+module.exports = { moveDeepseek, Storage, DEFAULT_SETTINGS, SHARED_SETTINGS, mergeDefaults, previewText };

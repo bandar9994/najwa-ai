@@ -934,7 +934,9 @@ const PROVIDERS = {
   openaiCompatible: { label: 'LM Studio / OpenAI-compatible (local)', impl: openaiLike({ sendSampling: true }) },
   hermes: { label: 'Hermes Agent', impl: hermesProvider() },
   anthropic: { label: 'Anthropic Claude', impl: anthropic },
-  openai: { label: 'OpenAI', impl: openaiLike({ sendSampling: false }) }
+  openai: { label: 'OpenAI', impl: openaiLike({ sendSampling: false }) },
+  // DeepSeek's API speaks OpenAI's (https://api.deepseek.com).
+  deepseek: { label: 'DeepSeek', impl: openaiLike({ sendSampling: false }) }
 };
 
 // Anthropic requires strictly alternating user/assistant turns that start with

@@ -11,7 +11,7 @@ import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
 import { App } from '@capacitor/app';
 import { Share } from '@capacitor/share';
 import { Storage } from '../../src/storage.js';
-import { PROVIDERS, hermesProvider, normalizeMessages } from '../../src/providers.js';
+import { PROVIDERS, hermesProvider, openaiLike, normalizeMessages } from '../../src/providers.js';
 import { makeNativeFetch } from '../../src/native-fetch.js';
 import { readLink } from '../../src/link-reader.js';
 import { chatWithTools, combineTools, fitToContext, TOOL_KINDS } from '../../src/tool-chat.js';
@@ -201,6 +201,8 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden') hiddenAt = Date.now();
 });
 const hermes = nativeFetch ? { ...PROVIDERS.hermes, impl: hermesProvider(nativeFetch) } : PROVIDERS.hermes;
+// DeepSeek's server may not let the web view in either.
+const deepseek = nativeFetch ? { ...PROVIDERS.deepseek, impl: openaiLike({ sendSampling: false, doFetch: nativeFetch }) } : PROVIDERS.deepseek;
 
 // The browser for models: a hidden web view of the app's own (search, open,
 // click, type, screenshots), or pages as text where the app doesn't have one.
@@ -251,7 +253,8 @@ const providers = {
     impl: computers
   },
   ...PROVIDERS,
-  hermes
+  hermes,
+  deepseek
 };
 
 // ---- helpers ---------------------------------------------------------------
@@ -587,7 +590,7 @@ window.balimda = {
             await fitToContext(tools, { providerId: req.provider, impl: provider.impl, cfg, model: request.model, messages: request.messages, system });
             if (tools.defs.length) {
               const result = await chatWithTools({
-                kind: TOOL_KINDS[req.provider], cfg, req: { ...request, system }, onDelta, signal: controller.signal, onInfo, tools
+                kind: TOOL_KINDS[req.provider], cfg: req.provider === 'deepseek' && nativeFetch ? { ...cfg, fetch: nativeFetch } : cfg, req: { ...request, system }, onDelta, signal: controller.signal, onInfo, tools
               });
               if (!result.fallback) return { ok: true, ...result };
               // Messages sent meanwhile go as the next message.

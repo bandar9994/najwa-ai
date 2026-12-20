@@ -605,6 +605,17 @@ function errorText(err) {
   return String(err.message || err).replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 }
 
+// Cloud providers that need the user's API key.
+const NEEDS_KEY = new Set(['anthropic', 'openai', 'deepseek']);
+
+// Chats from when DeepSeek was set up in the OpenAI slot (src/storage.js
+// moveDeepseek) go on with the DeepSeek provider.
+function upgradeRef(m) {
+  if (!m || m.provider !== 'openai' || !/^deepseek/i.test(m.model || '')) return m;
+  const d = S.settings.providers.deepseek;
+  return d && d.apiKey ? { ...m, provider: 'deepseek' } : m;
+}
+
 // Providers this platform supports, in display order.
 function providerIds() {
   return Object.keys(S.info.providers).filter((id) => S.settings.providers[id]);
@@ -615,7 +626,7 @@ async function loadModels() {
   const ids = providerIds().filter((id) => {
     const p = providers[id];
     if (!p.enabled) return false;
-    if ((id === 'anthropic' || id === 'openai') && !p.apiKey) return false;
+    if (NEEDS_KEY.has(id) && !p.apiKey) return false;
     return true;
   });
   const models = {};
@@ -675,7 +686,7 @@ function modelAvailable(m) {
   if (!S.info.providers[m.provider]) return false;
   const cfg = S.settings.providers[m.provider];
   if (!cfg || cfg.enabled === false) return false;
-  if ((m.provider === 'anthropic' || m.provider === 'openai') && !cfg.apiKey) return false;
+  if (NEEDS_KEY.has(m.provider) && !cfg.apiKey) return false;
   if (S.modelErrors[m.provider]) return false;
   const list = S.models[m.provider];
   // Once a local provider's list has loaded, only what's in it (an empty list
@@ -702,8 +713,9 @@ function viaComputer(m) {
 // at the top still wins (it becomes the chat's model).
 function chatModel(chat) {
   const assistant = getAssistant(chat.assistantId);
-  const last = chat.model && !modelAvailable(chat.model) ? viaComputer(chat.model) : null;
-  return [last, (chat.models || {})[S.state.deviceId], chat.model, assistant.model, S.settings.defaultModel].find(modelAvailable) || null;
+  const latest = upgradeRef(chat.model);
+  const last = latest && !modelAvailable(latest) ? viaComputer(latest) : null;
+  return [last, upgradeRef((chat.models || {})[S.state.deviceId]), latest, upgradeRef(assistant.model), upgradeRef(S.settings.defaultModel)].find(modelAvailable) || null;
 }
 
 function useModel(chat, model) {
@@ -714,7 +726,8 @@ function useModel(chat, model) {
 // Explains why a chat isn't using the model it used last time.
 function modelNote(chat, model) {
   if (!chat) return '';
-  const mine = (chat.models || {})[S.state.deviceId];
+  const mine = upgradeRef((chat.models || {})[S.state.deviceId]);
+  chat = { ...chat, model: upgradeRef(chat.model) };
   if (!model) {
     const wanted = mine || chat.model;
     if (!wanted) return '';
@@ -3633,7 +3646,8 @@ function openSettings(tab = 'general') {
       Object.assign(help, {
         computer: 'Chat with the models on your computer (Ollama, LM Studio, and Claude or OpenAI with the computer\'s API keys) while the computer does the work. In Najwa AI on the computer, turn on "Let my phone use this computer\'s models" in Settings → Models & providers. Both need sync set up with the same passphrase; that\'s how they find each other and keep the connection private. Works on the same Wi-Fi, or anywhere when both are on Tailscale.',
         anthropic: 'Claude models. Create an API key at console.anthropic.com.',
-        openai: 'OpenAI models. Create an API key at platform.openai.com.'
+        openai: 'OpenAI models. Create an API key at platform.openai.com.',
+        deepseek: 'DeepSeek models. Create an API key at platform.deepseek.com.'
       });
       for (const id of providerIds()) {
         const p = s.providers[id];

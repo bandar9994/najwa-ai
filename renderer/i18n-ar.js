@@ -456,6 +456,7 @@
     'Chat with the models on your computer (Ollama, LM Studio, and Claude or OpenAI with the computer\'s API keys) while the computer does the work. In Najwa AI on the computer, turn on "Let my phone use this computer\'s models" in Settings → Models & providers. Both need sync set up with the same passphrase; that\'s how they find each other and keep the connection private. Works on the same Wi-Fi, or anywhere when both are on Tailscale.': 'تحدّث مع النماذج الموجودة على جهاز الكمبيوتر (Ollama وLM Studio، وClaude أو OpenAI بمفاتيح API الموجودة على الكمبيوتر)، والكمبيوتر هو الذي يقوم بالعمل. في نجوى AI على الكمبيوتر فعّل "السماح لجوالي باستخدام نماذج هذا الكمبيوتر" من الإعدادات ← النماذج والمزوّدون. ويجب إعداد المزامنة على الجهازين بنفس كلمة المرور، فبها يتعرّف كل جهاز على الآخر ويبقى الاتصال خاصًا. يعمل على نفس شبكة Wi-Fi، أو من أي مكان إذا كان الجهازان على Tailscale.',
     'Claude models. Create an API key at console.anthropic.com.': 'نماذج Claude. أنشئ مفتاح API من console.anthropic.com.',
     'OpenAI models. Create an API key at platform.openai.com.': 'نماذج OpenAI. أنشئ مفتاح API من platform.openai.com.',
+    'DeepSeek models. Create an API key at platform.deepseek.com.': 'نماذج DeepSeek. أنشئ مفتاح API من platform.deepseek.com.',
     '{} models': 'عدد النماذج: {}',
     'not connected': 'غير متصل',
     'Test connection': 'اختبار الاتصال',
